@@ -8,6 +8,8 @@ import {
   getJson,
   loadToday,
   number,
+  report,
+  resourceTimings,
   untilNextBoot,
 } from './common.ts'
 
@@ -112,6 +114,7 @@ function showBoard(tab: 'today' | 'streaks'): void {
 }
 
 page.kompyouterGameReady = async (gameNames: string) => {
+  report(`ready ${Math.round(performance.now())}ms ${resourceTimings()}`)
   games = JSON.parse(gameNames)
   const today = await todayLoad
   const points = today.you.points
