@@ -28,6 +28,7 @@ window.kompyouterLoaded = 0;
   }
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (/composeResources/.test(url)) return nativeFetch(input, Object.assign({}, init, { cache: 'force-cache' }));
     if (!/\.wasm$/.test(url)) return nativeFetch.apply(window, arguments);
     return nativeFetch(url + '.gz', init).then(function (response) {
       var reader = response.body.getReader();

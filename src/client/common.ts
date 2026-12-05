@@ -121,3 +121,16 @@ export function resourceTimings(): string {
     )
     .join(' | ')
 }
+
+export function pageTimings(): string {
+  const [navigation] = performance.getEntriesByType(
+    'navigation',
+  ) as PerformanceNavigationTiming[]
+  const paints = performance
+    .getEntriesByType('paint')
+    .map(entry => `${entry.name}=${Math.round(entry.startTime)}`)
+    .join(' ')
+  return navigation
+    ? `response=${Math.round(navigation.responseEnd)} dom=${Math.round(navigation.domContentLoadedEventEnd)} ${paints}`
+    : paints
+}
