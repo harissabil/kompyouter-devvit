@@ -50,6 +50,12 @@ async function route(
       case Endpoint.Run:
         rsp = await submitRun(await readJson<RunReq>(reqMsg))
         break
+      case Endpoint.Log: {
+        const report = await readJson<{page: string; text: string}>(reqMsg)
+        console.error(`[client] ${report.page} ${report.text}`)
+        rsp = {}
+        break
+      }
       case Endpoint.Board:
         rsp = await board()
         break
