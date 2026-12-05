@@ -67,40 +67,77 @@ function drawBackdrop(svg: Element): void {
 <rect x="44" y="462" width="60" height="14" rx="7" fill="#CFC3A6" stroke="#1A1423" stroke-width="4"/>`
 }
 
+const districtKeys = [
+  'SiliconStreet',
+  'OsDiner',
+  'NetworkDocks',
+  'MemoryLane',
+  'CodeLibrary',
+]
+const METER_BLOCKS = 10
+
 function row(name: string, status: string): string {
   return `> ${name.padEnd(16, '.')} ${status}`
 }
 
+function brokenRow(name: string): HTMLElement {
+  const line = element('div', 'line row err')
+  const label = element('span', 'glitched')
+  label.append(element('span', 'echo', name), element('span', 'name', name))
+  line.append('> ', label, `${'.'.repeat(Math.max(0, 16 - name.length))} ERR`)
+  return line
+}
+
+function meter(percent: number): HTMLElement {
+  const line = element('div', 'line meter', 'REPAIRED')
+  const blocks = element('span', 'blocks')
+  for (let block = 0; block < METER_BLOCKS; block++) {
+    blocks.append(
+      element('span', block < Math.round(percent / 10) ? 'block on' : 'block'),
+    )
+  }
+  line.append(blocks, `${percent}%`)
+  return line
+}
+
+function glitchLine(text: string): HTMLElement {
+  return element('div', 'line glitch', `glitch: ${text}_`)
+}
+
 function lines(today: Today): HTMLElement[] {
-  const {fullWeekday, month, date} = dayName(today.day)
-  const stamp =
-    `${fullWeekday}: ${today.difficulty} · ${month} ${date}`.toUpperCase()
-  const head = [
-    element('div', 'line head', `KOMPYOUTER BIOS    BOOT #${today.number}`),
-  ]
+  const {weekday, fullWeekday, month, date} = dayName(today.day)
+  const broken = new Set(
+    today.breaks.map(item => districtKeys.indexOf(item.district)),
+  )
+  const head = element(
+    'div',
+    'line head',
+    `KOMPYOUTER BIOS    BOOT #${today.number}`,
+  )
+  const stamp = element(
+    'div',
+    'line head gap',
+    `${fullWeekday}: ${today.difficulty} · ${month} ${date}`.toUpperCase(),
+  )
   const players = element(
     'div',
     'line players',
-    `${number(today.players)} ${today.players === 1 ? 'player' : 'players'} today`,
+    `${number(today.players)} ${today.players === 1 ? 'player' : 'players'} ${today.breaks.length > 0 ? 'fixing it ' : ''}today`,
   )
-  if (today.you.fresh) {
-    return [
-      ...head,
-      element('div', 'line head gap', stamp),
-      ...[
-        'new user detected',
-        '5 tiny jobs inside a computer',
-        'about 1 minute',
-        "tap. swipe. don't panic.",
-      ].map(text => element('div', 'line row', `> ${text}`)),
-      players,
-    ]
-  }
+  const brokenRows = districts
+    .filter((_, index) => broken.has(index))
+    .map(brokenRow)
+  const repair = today.breaks.length > 0 ? [meter(today.repair.percent)] : []
   const points = today.you.points
   if (today.you.played && points) {
+    const fixed = today.repair.percent >= 100 || today.breaks.length === 0
     return [
-      ...head,
-      element('div', 'line head gap', `${stamp} · YOUR RUN`),
+      head,
+      element(
+        'div',
+        'line head gap',
+        `${weekday} ${month} ${date} · YOUR RUN`.toUpperCase(),
+      ),
       ...districts.map((name, index) => {
         const scored = points[index] ?? 0
         return element(
@@ -114,12 +151,38 @@ function lines(today: Today): HTMLElement[] {
         'line score',
         `SCORE ${number(today.you.score ?? 0)}   RANK #${today.you.rank ?? '-'}`,
       ),
+      ...(fixed ? [] : [glitchLine(`${today.repair.percent}% fixed?? rude`)]),
+      ...repair,
+    ]
+  }
+  const mirrored = today.breaks.some(item => item.twist === 'Mirror')
+  if (today.you.fresh) {
+    return [
+      head,
+      stamp,
+      ...[
+        'new user detected',
+        '5 tiny jobs inside a computer',
+        'about 1 minute',
+        "tap. swipe. don't panic.",
+      ].map(text => element('div', 'line row', `> ${text}`)),
+      ...brokenRows,
+      ...(brokenRows.length > 0 ? [glitchLine('hi new person')] : []),
+      players,
     ]
   }
   return [
-    ...head,
-    element('div', 'line head gap', stamp),
-    ...districts.map(name => element('div', 'line row', row(name, 'OK'))),
+    head,
+    stamp,
+    ...districts.map((name, index) =>
+      broken.has(index)
+        ? brokenRow(name)
+        : element('div', 'line row', row(name, 'OK')),
+    ),
+    ...(today.breaks.length > 0
+      ? [glitchLine(mirrored ? 'mirrored it. good luck' : 'good luck')]
+      : []),
+    ...repair,
     players,
   ]
 }
@@ -148,8 +211,26 @@ function showEnded(today: Today): HTMLElement[] {
   ]
 }
 
+const glitchSvg = `<svg id="glitch" width="440" height="600" viewBox="0 0 440 600" aria-hidden="true">
+<g transform="translate(392 330) rotate(12) scale(0.3333) translate(-124 -304)">
+<path d="M40 270 L30 140 L60 160 L72 70 L102 110 L130 28 L152 100 L192 60 L198 150 L232 128 L222 270 Z" fill="#33E1FF" transform="translate(-14 6)"/>
+<path d="M40 270 L30 140 L60 160 L72 70 L102 110 L130 28 L152 100 L192 60 L198 150 L232 128 L222 270 Z" fill="#FF3FA4" stroke="#1A1423" stroke-width="10" stroke-linejoin="round"/>
+<rect x="70" y="276" width="18" height="18" fill="#FF3FA4" stroke="#1A1423" stroke-width="5"/>
+<rect x="118" y="290" width="14" height="14" fill="#33E1FF" stroke="#1A1423" stroke-width="5"/>
+<rect x="170" y="280" width="18" height="18" fill="#FF3FA4" stroke="#1A1423" stroke-width="5"/>
+<path d="M80 130 L112 142 M188 130 L156 142" stroke="#1A1423" stroke-width="9" stroke-linecap="round"/>
+<path d="M88 150 L110 148 L106 162 Z M180 150 L158 148 L162 162 Z" fill="#FFF6DD" stroke="#1A1423" stroke-width="6" stroke-linejoin="round"/>
+<path d="M92 190 Q134 206 176 184" fill="none" stroke="#1A1423" stroke-width="8" stroke-linecap="round"/>
+<path d="M150 196 L156 206 L162 194" fill="#FFF6DD" stroke="#1A1423" stroke-width="4"/>
+</g></svg>`
+
 function show(today: Today): void {
   const shown = today.ended ? showEnded(today) : lines(today)
+  const firstError = shown.findIndex(line => line.querySelector('.glitched'))
+  if (!today.ended && !today.you.played && firstError >= 0) {
+    card.insertAdjacentHTML('beforeend', glitchSvg)
+    byId('glitch').style.animationDelay = `${firstError * LINE_MILLIS}ms`
+  }
   shown.forEach((line, index) => {
     line.style.animationDelay = `${index * LINE_MILLIS}ms`
     log.append(line)

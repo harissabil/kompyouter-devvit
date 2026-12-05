@@ -19,7 +19,7 @@
 .meter { width: 96px; height: 12px; background: #E9DFC7; border: 3px solid #1A1423; border-radius: 8px; overflow: hidden; }
 .meter div { height: 100%; }
 .share { width: 80px; white-space: nowrap; text-align: right; font-weight: 700; font-size: 14px; color: #5A5466; }
-#comment { margin-top: 30px; width: 400px; font-size: 32px; padding: 10px 20px 6px; }
+#comment { margin-top: 24px; width: 400px; font-size: 32px; padding: 10px 20px 6px; }
 #comment.done { background: #FFF6DD; }
 .row { margin-top: 22px; display: flex; gap: 10px; }
 .row .button { font-size: 22px; padding: 6px 14px 2px; border-width: 5px; box-shadow: 0 6px 0 #1A1423; }
@@ -39,3 +39,7 @@
 .entry.mine { background: #A0F159; border-top: 5px solid #1A1423; }
 .empty { padding: 18px; text-align: center; font-weight: 800; font-size: 18px; }
 #compose { position: fixed; inset: 0; }
+.repair { width: 376px; margin-top: 14px; background: #1A1423; border-radius: 16px; padding: 10px 14px 12px; }
+.repair-text { display: flex; justify-content: space-between; font-weight: 800; font-size: 15px; color: #FFF6DD; margin-bottom: 3px; }
+.repair-bar { height: 20px; background: #3A3346; border: 4px solid #1A1423; border-radius: 12px; overflow: hidden; }
+.repair-bar div { height: 100%; background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.25) 0 8px, transparent 8px 16px); }

@@ -2,6 +2,7 @@ import type {
   Board,
   BoardRow,
   CommentRsp,
+  Repair,
   RunReq,
   RunRsp,
   Today,
@@ -70,16 +71,8 @@ function start(): void {
   page.kompyouterStart?.()
 }
 
-function showResult(
-  today: Today,
-  score: number,
-  points: number[],
-  rank: number | null,
-  players: number,
-  streak: number,
-  wins: number[],
-  counted: boolean,
-): void {
+function showResult(today: Today, result: RunRsp): void {
+  const {score, points, rank, players, streak, wins, counted} = result
   const {weekday, month, date} = dayName(today.day)
   byId('result-day').textContent =
     `Daily Boot #${today.number} · ${weekday}, ${month} ${date}`
@@ -113,8 +106,36 @@ function showResult(
   })
   byId('result-games').replaceChildren(...rows)
   showComment(counted, today.you.commented)
+  showRepair(today, result.repair, result.added)
   byId('next-boot').textContent = `Next boot in ${untilNextBoot()}`
   showOnly('result')
+}
+
+const districtKeys = [
+  'SiliconStreet',
+  'OsDiner',
+  'NetworkDocks',
+  'MemoryLane',
+  'CodeLibrary',
+]
+const districtTitles = [
+  'Silicon Street',
+  'OS Diner',
+  'Network Docks',
+  'Memory Lane',
+  'Code Library',
+]
+
+function showRepair(today: Today, repair: Repair, added: number): void {
+  const indexes = today.breaks.map(item => districtKeys.indexOf(item.district))
+  byId('repair').classList.toggle('hidden', indexes.length === 0)
+  byId('repair-name').textContent =
+    `${indexes.map(index => districtTitles[index]).join(' and ')} repaired`
+  byId('repair-added').textContent =
+    added > 0 ? `you added ${added}%` : `${repair.percent}%`
+  const fill = byId('repair-fill')
+  fill.style.width = `${repair.percent}%`
+  fill.style.backgroundColor = districtColors[indexes[0] ?? 0] ?? ''
 }
 
 function showComment(eligible: boolean, commented: boolean): void {
@@ -159,16 +180,18 @@ page.kompyouterGameReady = async (gameNames: string) => {
   const today = await todayLoad
   const points = today.you.points
   if (today.you.played && points) {
-    showResult(
-      today,
-      today.you.score ?? 0,
+    showResult(today, {
+      counted: true,
+      repair: today.repair,
+      added: 0,
+      score: today.you.score ?? 0,
       points,
-      today.you.rank,
-      today.players,
-      today.you.streak,
-      today.wins,
-      true,
-    )
+      rank: today.you.rank,
+      players: today.players,
+      streak: today.you.streak,
+      best: today.you.best,
+      wins: today.wins,
+    })
   } else {
     start()
   }
@@ -180,16 +203,7 @@ page.kompyouterRunFinished = async (request: string) => {
     ...(JSON.parse(request) as RunReq),
     instance,
   })
-  showResult(
-    today,
-    run.score,
-    run.points,
-    run.rank,
-    run.players,
-    run.streak,
-    run.wins,
-    run.counted,
-  )
+  showResult(today, run)
 }
 
 byId('practice').addEventListener('click', start)
