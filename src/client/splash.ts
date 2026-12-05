@@ -1,4 +1,5 @@
-import {requestExpandedMode} from '@devvit/web/client'
+import {navigateToPost, requestExpandedMode} from '@devvit/web/client'
+import type {T3} from '@devvit/web/shared'
 import type {Today} from '../shared/api.ts'
 import {
   byId,
@@ -20,8 +21,12 @@ const footer = byId('footer')
 
 fitStage(card, 440, 600)
 drawBackdrop(byId('backdrop'))
+let todayPost: string | null = null
 for (const button of [action, byId('results')]) {
-  button.addEventListener('click', event => requestExpandedMode(event, 'game'))
+  button.addEventListener('click', event => {
+    if (todayPost) navigateToPost(todayPost as T3)
+    else requestExpandedMode(event, 'game')
+  })
 }
 
 function drawBackdrop(svg: Element): void {
@@ -116,15 +121,41 @@ function lines(today: Today): HTMLElement[] {
   ]
 }
 
+function showEnded(today: Today): HTMLElement[] {
+  const {weekday, month, date} = dayName(today.day)
+  todayPost = today.todayPost
+  action.classList.toggle('hidden', todayPost === null)
+  action.textContent = "Today's boot"
+  footer.textContent = today.top
+    ? `best: u/${today.top.name} · ${number(today.top.score)}`
+    : ''
+  return [
+    element('div', 'line head', `KOMPYOUTER BIOS    BOOT #${today.number}`),
+    element(
+      'div',
+      'line head gap',
+      `${weekday} ${month} ${date}`.toUpperCase(),
+    ),
+    element('div', 'line row', '> this boot has ended'),
+    element(
+      'div',
+      'line players',
+      `${number(today.players)} ${today.players === 1 ? 'player' : 'players'} booted it`,
+    ),
+  ]
+}
+
 function show(today: Today): void {
-  const shown = lines(today)
+  const shown = today.ended ? showEnded(today) : lines(today)
   shown.forEach((line, index) => {
     line.style.animationDelay = `${index * LINE_MILLIS}ms`
     log.append(line)
   })
   byId('cursor').remove()
   const settle = `${shown.length * LINE_MILLIS}ms`
-  if (today.you.played) {
+  if (today.ended) {
+    action.style.animationDelay = settle
+  } else if (today.you.played) {
     actions.classList.remove('hidden')
     actions.style.animationDelay = settle
     footer.textContent = `${today.you.streak > 0 ? `streak ${today.you.streak} · ` : ''}next boot in ${untilNextBoot()}`

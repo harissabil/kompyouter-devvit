@@ -1,6 +1,5 @@
 import {once} from 'node:events'
 import type {IncomingMessage, ServerResponse} from 'node:http'
-import {context, reddit} from '@devvit/web/server'
 import type {
   PartialJsonValue,
   TriggerResponse,
@@ -16,6 +15,7 @@ import {
   type Today,
 } from '../shared/api.ts'
 import {board, resetRun, submitRun, today} from './daily.ts'
+import {postToday} from './posts.ts'
 
 type AnyRsp = Today | RunRsp | Board | UiResponse | TriggerResponse | ErrorRsp
 
@@ -62,6 +62,10 @@ async function route(
       case Endpoint.OnMenuNewPost:
         rsp = await routeMenuNewPost()
         break
+      case Endpoint.DailyPostTask:
+        await postToday()
+        rsp = {}
+        break
       case Endpoint.OnAppInstall:
         rsp = await routeAppInstall()
         break
@@ -76,15 +80,20 @@ async function route(
 }
 
 async function routeMenuNewPost(): Promise<UiResponse> {
-  const post = await reddit.submitCustomPost({title: context.appSlug})
+  const post = await postToday()
   return {
-    showToast: {text: `Post ${post.id} created.`, appearance: 'success'},
+    showToast: {
+      text: post.created
+        ? "Today's Daily Boot is posted."
+        : "Today's Daily Boot is already up.",
+      appearance: 'success',
+    },
     navigateTo: post.url,
   }
 }
 
 async function routeAppInstall(): Promise<TriggerResponse> {
-  await reddit.submitCustomPost({title: context.appSlug})
+  await postToday()
   return {}
 }
 

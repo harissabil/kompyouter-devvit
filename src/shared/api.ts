@@ -4,6 +4,9 @@ export type GameResult = {won: boolean; millisLeft: number}
 
 export type Today = {
   day: number
+  ended: boolean
+  todayPost: string | null
+  top: {name: string; score: number} | null
   number: number
   players: number
   yesterday: {name: string; score: number} | null
@@ -49,6 +52,7 @@ export const Endpoint = {
   OnAppInstall: 'internal/on/app/install',
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnMenuResetRun: 'internal/on/menu/reset-run',
+  DailyPostTask: 'internal/scheduler/daily-post',
 } as const
 
 export const EndpointMethod = {
@@ -58,4 +62,5 @@ export const EndpointMethod = {
   [Endpoint.OnAppInstall]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnMenuResetRun]: 'POST',
+  [Endpoint.DailyPostTask]: 'POST',
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}

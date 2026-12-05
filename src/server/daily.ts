@@ -7,8 +7,9 @@ import type {
   RunRsp,
   Today,
 } from '../shared/api.ts'
+import {FIRST_DAY, utcDay} from './calendar.ts'
+import {dailyPostId, postDay} from './posts.ts'
 
-export const FIRST_DAY = 20793
 export const GAMES = 5
 export const MAX_SCORE = 2500
 const BASE_MILLIS = 8000
@@ -16,10 +17,6 @@ const SPEEDS = [1, 1, 1.25, 1.25, 1.5]
 const WIN_POINTS = 100
 const TIME_POINTS = 400
 const BOARD_ROWS = 8
-
-export function utcDay(now: number = Date.now()): number {
-  return Math.floor(now / 86_400_000)
-}
 
 export function gameMillis(index: number): number {
   return Math.round(BASE_MILLIS / (SPEEDS[index] ?? 1))
@@ -90,24 +87,32 @@ async function nameOf(userId: string): Promise<string> {
   return (await redis.hGet(namesKey, userId)) ?? 'someone'
 }
 
-export async function today(): Promise<Today> {
-  const day = utcDay()
-  const userId = context.userId
-  const players = await redis.zCard(scoresKey(day))
-  const [top] = await redis.zRange(scoresKey(day - 1), 0, 0, {
+async function topOf(
+  day: number,
+): Promise<{name: string; score: number} | null> {
+  const [top] = await redis.zRange(scoresKey(day), 0, 0, {
     by: 'rank',
     reverse: true,
   })
-  const yesterday = top
-    ? {name: await nameOf(top.member), score: top.score}
-    : null
+  return top ? {name: await nameOf(top.member), score: top.score} : null
+}
+
+export async function today(): Promise<Today> {
+  const current = utcDay()
+  const day = Math.min(postDay(), current)
+  const ended = day < current
+  const userId = context.userId
+  const players = await redis.zCard(scoresKey(day))
   const user = userId ? await readUser(userId) : null
   const played = user?.lastDay === day
   return {
     day,
+    ended,
+    todayPost: ended ? ((await dailyPostId(current)) ?? null) : null,
+    top: await topOf(day),
     number: day - FIRST_DAY + 1,
     players,
-    yesterday,
+    yesterday: await topOf(day - 1),
     wins: await wins(day),
     you: {
       fresh: user === null,

@@ -11,12 +11,15 @@ import {
   type RunRsp,
   type Today,
 } from '../shared/api.ts'
-import {gameMillis, utcDay} from './daily.ts'
+import {utcDay} from './calendar.ts'
+import {gameMillis} from './daily.ts'
+import {postTitle} from './posts.ts'
 import {onReq} from './server.ts'
 
 let server: Server
 let serverURL: string
-let player = {userId: 't2_ada', username: 'ada'}
+let player: Record<string, unknown> = {userId: 't2_ada', username: 'ada'}
+const strings = new Map<string, string>()
 const hashes = new Map<string, Map<string, string>>()
 const sorted = new Map<string, Map<string, number>>()
 const original = {...redis}
@@ -41,6 +44,8 @@ function ascending(key: string): string[] {
 
 before(async () => {
   Object.assign(redis, {
+    get: async (key: string) => strings.get(key),
+    set: async (key: string, value: string) => strings.set(key, value),
     hGetAll: async (key: string) => Object.fromEntries(hash(key)),
     hGet: async (key: string, field: string) => hash(key).get(field),
     hSet: async (key: string, values: Record<string, string>) => {
@@ -107,6 +112,7 @@ after(async () => {
 })
 
 beforeEach(() => {
+  strings.clear()
   hashes.clear()
   sorted.clear()
   player = {userId: 't2_ada', username: 'ada'}
@@ -193,4 +199,18 @@ test('wrong method', async () => {
     error: 'not found',
     status: 404,
   })
+})
+
+test('the daily post is titled with its boot number and date', () => {
+  assert.equal(postTitle(20793), 'Daily Boot #1 · Sun, Dec 6')
+  assert.equal(postTitle(20794), 'Daily Boot #2 · Mon, Dec 7')
+})
+
+test("an old post shows its own day as ended and points to today's post", async () => {
+  strings.set(`day:${utcDay()}:post`, 't3_today')
+  player = {...player, postData: {day: utcDay() - 1}}
+  const today = await get<Today>(Endpoint.Today)
+  assert.equal(today.day, utcDay() - 1)
+  assert.equal(today.ended, true)
+  assert.equal(today.todayPost, 't3_today')
 })

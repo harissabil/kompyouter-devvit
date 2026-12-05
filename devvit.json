@@ -21,10 +21,11 @@
   "menu": {
     "items": [
       {
-        "label": "[kompyouter] New Post",
-        "description": "Create a new kompyouter post.",
+        "label": "Post today's Daily Boot",
+        "description": "Creates today's post if it is not up yet.",
         "location": "subreddit",
-        "endpoint": "/internal/on/menu/new-post"
+        "endpoint": "/internal/on/menu/new-post",
+        "forUserType": "moderator"
       },
       {
         "label": "Reset my Daily Boot run",
@@ -43,5 +44,13 @@
   },
   "dev": {
     "subreddit": "kompyouter_dev"
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-post": {
+        "endpoint": "/internal/scheduler/daily-post",
+        "cron": "0 0 * * *"
+      }
+    }
   }
 }

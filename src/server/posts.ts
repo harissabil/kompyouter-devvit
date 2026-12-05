@@ -1,0 +1,58 @@
+import {context, reddit, redis} from '@devvit/web/server'
+import type {T3} from '@devvit/web/shared'
+import {FIRST_DAY, utcDay} from './calendar.ts'
+
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+
+const postKey = (day: number): string => `day:${day}:post`
+
+export function postTitle(day: number): string {
+  const date = new Date(day * 86_400_000)
+  return `Daily Boot #${day - FIRST_DAY + 1} · ${weekdays[date.getUTCDay()]}, ${months[date.getUTCMonth()]} ${date.getUTCDate()}`
+}
+
+export function postDay(): number {
+  const day = context.postData?.day
+  return typeof day === 'number' ? day : utcDay()
+}
+
+export async function dailyPostId(day: number): Promise<T3 | undefined> {
+  return (await redis.get(postKey(day))) as T3 | undefined
+}
+
+export async function postToday(): Promise<{
+  id: T3
+  url: string
+  created: boolean
+}> {
+  const day = utcDay()
+  const existing = await dailyPostId(day)
+  if (existing) {
+    const post = await reddit.getPostById(existing)
+    return {id: post.id, url: post.url, created: false}
+  }
+  const post = await reddit.submitCustomPost({
+    subredditName: context.subredditName,
+    title: postTitle(day),
+    postData: {day},
+  })
+  await redis.set(postKey(day), post.id)
+  const yesterday = await dailyPostId(day - 1)
+  if (yesterday) await (await reddit.getPostById(yesterday)).unsticky()
+  await post.sticky(1)
+  return {id: post.id, url: post.url, created: true}
+}
