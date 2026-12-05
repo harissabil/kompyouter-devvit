@@ -1,0 +1,29 @@
+#card { width: 440px; height: 600px; overflow: hidden; }
+#backdrop { position: absolute; left: 0; top: 0; }
+#screen { position: absolute; left: 52px; top: 48px; width: 340px; font-family: 'VT323', monospace; color: #A0F159; }
+#screen .line { white-space: pre; line-height: 1.08; overflow: hidden; }
+#screen .head { font-size: 22px; color: #8FD16A; }
+#screen .row { font-size: 27px; }
+#screen .err { color: #FF3FA4; }
+#screen .glitch { font-size: 25px; color: #FF3FA4; margin-top: 16px; }
+#screen .players { font-size: 22px; color: #8FD16A; margin-top: 16px; }
+#screen .score { font-size: 30px; color: #FFF6DD; margin-top: 16px; }
+#screen .gap { margin-bottom: 16px; }
+#cursor { font-family: 'VT323', monospace; font-size: 27px; color: #A0F159; animation: blink 0.9s steps(1) infinite; }
+.bezel { position: absolute; left: 0; top: 436px; width: 440px; display: flex; justify-content: center; }
+#action { font-size: 40px; min-width: 220px; }
+#action.new { font-size: 38px; min-width: 260px; }
+#actions .button { font-size: 26px; }
+#footer { position: absolute; left: 0; top: 566px; width: 440px; text-align: center; font-weight: 800; font-size: 16px; color: #D8F0E4; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes type { from { max-width: 0; } to { max-width: 100%; } }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+.booting #screen .line { max-width: 0; animation: type 0.26s steps(18, end) forwards; }
+.booting #action, .booting #actions, .booting #footer { opacity: 0; animation: pop 0.35s ease-out forwards; }
+.booted #action { opacity: 1; animation: pulse 1.2s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) {
+  .booting #screen .line, .booting #action, .booting #actions, .booting #footer { animation: none; max-width: none; opacity: 1; }
+  .booted #action { animation: none; }
+  #cursor { animation: none; }
+}

@@ -1,0 +1,110 @@
+import {once} from 'node:events'
+import type {IncomingMessage, ServerResponse} from 'node:http'
+import {context, reddit} from '@devvit/web/server'
+import type {
+  PartialJsonValue,
+  TriggerResponse,
+  UiResponse,
+} from '@devvit/web/shared'
+import {
+  type Board,
+  Endpoint,
+  EndpointMethod,
+  type ErrorRsp,
+  type RunReq,
+  type RunRsp,
+  type Today,
+} from '../shared/api.ts'
+import {board, resetRun, submitRun, today} from './daily.ts'
+
+type AnyRsp = Today | RunRsp | Board | UiResponse | TriggerResponse | ErrorRsp
+
+export async function onReq(
+  reqMsg: IncomingMessage,
+  rspMsg: ServerResponse,
+): Promise<void> {
+  try {
+    await route(reqMsg, rspMsg)
+  } catch (err) {
+    const msg = `server error; ${err instanceof Error ? err.stack : err}`
+    console.error(msg)
+    writeJson<ErrorRsp>(500, {error: msg, status: 500}, rspMsg)
+  }
+}
+
+async function route(
+  reqMsg: IncomingMessage,
+  rspMsg: ServerResponse,
+): Promise<void> {
+  const endpoint = reqMsg.url?.slice(1) as Endpoint
+  const method = EndpointMethod[endpoint]
+
+  let rsp: AnyRsp
+  if (method !== reqMsg.method) {
+    rsp = {error: 'not found', status: 404}
+  } else {
+    switch (endpoint) {
+      case Endpoint.Today:
+        rsp = await today()
+        break
+      case Endpoint.Run:
+        rsp = await submitRun(await readJson<RunReq>(reqMsg))
+        break
+      case Endpoint.Board:
+        rsp = await board()
+        break
+      case Endpoint.OnMenuResetRun:
+        await resetRun()
+        rsp = {
+          showToast: {text: "Today's run was reset.", appearance: 'success'},
+        }
+        break
+      case Endpoint.OnMenuNewPost:
+        rsp = await routeMenuNewPost()
+        break
+      case Endpoint.OnAppInstall:
+        rsp = await routeAppInstall()
+        break
+      default:
+        endpoint satisfies never
+        rsp = {error: 'not found', status: 404}
+        break
+    }
+  }
+
+  writeJson<PartialJsonValue>('status' in rsp ? rsp.status : 200, rsp, rspMsg)
+}
+
+async function routeMenuNewPost(): Promise<UiResponse> {
+  const post = await reddit.submitCustomPost({title: context.appSlug})
+  return {
+    showToast: {text: `Post ${post.id} created.`, appearance: 'success'},
+    navigateTo: post.url,
+  }
+}
+
+async function routeAppInstall(): Promise<TriggerResponse> {
+  await reddit.submitCustomPost({title: context.appSlug})
+  return {}
+}
+
+async function readJson<T>(reqMsg: IncomingMessage): Promise<T> {
+  const chunks: Uint8Array[] = []
+  reqMsg.on('data', chunk => chunks.push(chunk))
+  await once(reqMsg, 'end')
+  return JSON.parse(`${Buffer.concat(chunks)}`)
+}
+
+function writeJson<T extends PartialJsonValue>(
+  status: number,
+  json: Readonly<T>,
+  rsp: ServerResponse,
+): void {
+  const body = JSON.stringify(json)
+  const len = Buffer.byteLength(body)
+  rsp.writeHead(status, {
+    'Content-Length': len,
+    'Content-Type': 'application/json',
+  })
+  rsp.end(body)
+}

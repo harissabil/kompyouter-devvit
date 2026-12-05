@@ -1,0 +1,47 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "kompyouter",
+  "post": {
+    "dir": "public",
+    "entrypoints": {
+      "default": {
+        "entry": "splash.html",
+        "height": "tall",
+        "inline": true
+      },
+      "game": {
+        "entry": "game/index.html"
+      },
+      "_direct_launch": {
+        "entry": "game/index.html"
+      }
+    }
+  },
+  "server": {},
+  "menu": {
+    "items": [
+      {
+        "label": "[kompyouter] New Post",
+        "description": "Create a new kompyouter post.",
+        "location": "subreddit",
+        "endpoint": "/internal/on/menu/new-post"
+      },
+      {
+        "label": "Reset my Daily Boot run",
+        "description": "Test only: forget today's run for you.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/on/menu/reset-run"
+      }
+    ]
+  },
+  "triggers": {
+    "onAppInstall": "/internal/on/app/install"
+  },
+  "scripts": {
+    "dev": "npm run watch"
+  },
+  "dev": {
+    "subreddit": "kompyouter_dev"
+  }
+}

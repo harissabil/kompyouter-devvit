@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kompyouter Daily Boot</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="../daily.css">
+<link rel="stylesheet" href="../game.css">
+<script src="../game.js" type="module"></script>
+</head>
+<body>
+<div id="compose"></div>
+<div id="loading" class="layer"><div class="stage panel">
+  <div class="title">Kompyouter</div>
+  <div class="bar"><div></div></div>
+  <div class="note">Booting up…</div>
+</div></div>
+<div id="result" class="layer hidden"><div class="stage panel">
+  <div id="result-day" class="caption"></div>
+  <div id="result-score" class="big"></div>
+  <div id="result-rank" class="subline"></div>
+  <div id="result-games" class="sheet"></div>
+  <span id="open-board" class="button">Leaderboard</span>
+  <div class="footline"><span id="next-boot"></span> · <a id="practice">Practice today's games</a></div>
+</div></div>
+<div id="board" class="layer hidden"><div class="stage panel">
+  <span id="close-board" class="back">‹</span>
+  <div class="heading">Leaderboard</div>
+  <div class="tabs"><span id="tab-today" class="tab on">Today</span><span id="tab-streaks" class="tab">Streaks</span></div>
+  <div id="board-rows" class="sheet rows"></div>
+  <div class="footline">Only your first run of the day counts.</div>
+</div></div>
+<script src="flag.js"></script>
+<script src="webApp.js"></script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+import type {Board, BoardRow, RunReq, RunRsp, Today} from '../shared/api.ts'
+import {
+  byId,
+  dayName,
+  districtColors,
+  element,
+  fitStage,
+  getJson,
+  loadToday,
+  number,
+  untilNextBoot,
+} from './common.ts'
+
+type Kompyouter = {
+  kompyouterGameReady: (games: string) => void
+  kompyouterRunFinished: (request: string) => void
+  kompyouterStart?: () => void
+}
+
+const page = window as unknown as Window & Kompyouter
+const instance = Math.random().toString(36).slice(2, 8)
+const placeColors = ['#FFD23F', '#D9D9E3', '#E8A15A']
+let games: string[] = []
+let board: Board | null = null
+
+for (const stage of document.querySelectorAll<HTMLElement>('.stage'))
+  fitStage(stage, 440, 880)
+
+const todayLoad = loadToday()
+
+function showOnly(id: string | null): void {
+  for (const name of ['loading', 'result', 'board'])
+    byId(name).classList.toggle('hidden', name !== id)
+}
+
+function start(): void {
+  showOnly(null)
+  page.kompyouterStart?.()
+}
+
+function showResult(
+  today: Today,
+  score: number,
+  points: number[],
+  rank: number | null,
+  players: number,
+  streak: number,
+  wins: number[],
+  counted: boolean,
+): void {
+  const {weekday, month, date} = dayName(today.day)
+  byId('result-day').textContent =
+    `Daily Boot #${today.number} · ${weekday}, ${month} ${date}`
+  byId('result-score').textContent = number(score)
+  const standing = rank
+    ? `#${rank} of ${number(players)} today`
+    : `${number(players)} played today`
+  byId('result-rank').textContent =
+    counted || rank === null
+      ? `${standing}${streak > 0 ? ` · streak ${streak}` : ''}`
+      : `Practice run · ${standing}`
+  const rows = games.map((name, index) => {
+    const won = (points[index] ?? 0) > 0
+    const share =
+      players > 0 ? Math.round(((wins[index] ?? 0) * 100) / players) : 0
+    const row = element('div', 'game')
+    const mark = element('span', won ? 'mark' : 'mark lost', won ? '✓' : '✗')
+    if (won) mark.style.background = districtColors[index] ?? ''
+    const meter = element('div', 'meter')
+    const fill = element('div', '')
+    fill.style.width = `${share}%`
+    fill.style.background = districtColors[index] ?? ''
+    meter.append(fill)
+    row.append(
+      mark,
+      element('span', 'name', name),
+      meter,
+      element('span', 'share', `${share}% won`),
+    )
+    return row
+  })
+  byId('result-games').replaceChildren(...rows)
+  byId('next-boot').textContent = `Next boot in ${untilNextBoot()}`
+  showOnly('result')
+}
+
+function boardRow(row: BoardRow, unit: string): HTMLElement {
+  const entry = element('div', row.you ? 'entry mine' : 'entry')
+  const place = element('span', 'place', `${row.rank}`)
+  if (!row.you) place.style.background = placeColors[row.rank - 1] ?? '#FFF6DD'
+  entry.append(
+    place,
+    element('span', 'who', row.you ? 'You' : `u/${row.name}`),
+    element('span', 'value', `${number(row.value)}${unit}`),
+  )
+  return entry
+}
+
+function showBoard(tab: 'today' | 'streaks'): void {
+  byId('tab-today').classList.toggle('on', tab === 'today')
+  byId('tab-streaks').classList.toggle('on', tab === 'streaks')
+  if (!board) return
+  const rows = tab === 'today' ? board.today : board.streaks
+  const you = tab === 'today' ? board.youToday : board.youStreak
+  const listed = you && !rows.some(row => row.you) ? [...rows, you] : rows
+  const unit = tab === 'today' ? '' : 'd'
+  byId('board-rows').replaceChildren(
+    ...(listed.length > 0
+      ? listed.map(row => boardRow(row, unit))
+      : [element('div', 'empty', 'No runs yet today.')]),
+  )
+}
+
+page.kompyouterGameReady = async (gameNames: string) => {
+  games = JSON.parse(gameNames)
+  const today = await todayLoad
+  const points = today.you.points
+  if (today.you.played && points) {
+    showResult(
+      today,
+      today.you.score ?? 0,
+      points,
+      today.you.rank,
+      today.players,
+      today.you.streak,
+      today.wins,
+      true,
+    )
+  } else {
+    start()
+  }
+}
+
+page.kompyouterRunFinished = async (request: string) => {
+  const today = await todayLoad
+  const run = await getJson<RunRsp>('/api/run', {
+    ...(JSON.parse(request) as RunReq),
+    instance,
+  })
+  showResult(
+    today,
+    run.score,
+    run.points,
+    run.rank,
+    run.players,
+    run.streak,
+    run.wins,
+    run.counted,
+  )
+}
+
+byId('practice').addEventListener('click', start)
+byId('open-board').addEventListener('click', async () => {
+  showOnly('board')
+  showBoard('today')
+  board = await getJson<Board>('/api/board')
+  showBoard('today')
+})
+byId('close-board').addEventListener('click', () => showOnly('result'))
+byId('tab-today').addEventListener('click', () => showBoard('today'))
+byId('tab-streaks').addEventListener('click', () => showBoard('streaks'))

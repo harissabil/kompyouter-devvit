@@ -1,0 +1,36 @@
+.layer { position: fixed; inset: 0; z-index: 10; background: #1F7A5C; overflow: hidden; }
+.panel { width: 440px; height: 880px; display: flex; flex-direction: column; align-items: center; }
+#loading .panel { justify-content: center; gap: 28px; }
+.title { font-family: 'Lilita One', sans-serif; font-size: 64px; color: #FFF6DD; -webkit-text-stroke: 14px #1A1423; paint-order: stroke fill; text-shadow: 0 7px 0 #1A1423; }
+.bar { width: 300px; height: 30px; border: 6px solid #1A1423; border-radius: 16px; background: #1A1423; overflow: hidden; box-shadow: 0 6px 0 #1A1423; }
+.bar div { width: 30%; height: 100%; border-radius: 10px; background: #A0F159; animation: crawl 1.4s ease-in-out infinite; }
+@keyframes crawl { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.note, .caption, .footline { font-weight: 800; font-size: 18px; color: #D8F0E4; text-align: center; }
+.caption { margin-top: 18px; }
+.big { font-family: 'Lilita One', sans-serif; font-size: 80px; line-height: 1; margin-top: 4px; color: #FFF6DD; -webkit-text-stroke: 16px #1A1423; paint-order: stroke fill; text-shadow: 0 8px 0 #1A1423; }
+.subline { margin-top: 12px; font-weight: 800; font-size: 21px; color: #FFFFFF; }
+.sheet { width: 376px; margin-top: 12px; background: #FFF6DD; border: 5px solid #1A1423; border-radius: 18px; box-shadow: 0 6px 0 #1A1423; padding: 5px 0; }
+.game { display: flex; align-items: center; gap: 10px; padding: 5px 12px; }
+.mark { display: inline-flex; flex: none; width: 30px; height: 30px; border-radius: 15px; border: 4px solid #1A1423; align-items: center; justify-content: center; font-family: 'Lilita One', sans-serif; font-size: 16px; }
+.mark.lost { background: #3A3346; color: #FF3FA4; }
+.game .name { flex: 1; font-weight: 800; font-size: 18px; }
+.meter { width: 96px; height: 12px; background: #E9DFC7; border: 3px solid #1A1423; border-radius: 8px; overflow: hidden; }
+.meter div { height: 100%; }
+.share { width: 80px; white-space: nowrap; text-align: right; font-weight: 700; font-size: 14px; color: #5A5466; }
+#open-board { margin-top: 34px; width: 376px; font-size: 32px; padding: 10px 20px 6px; }
+.footline { margin-top: 26px; }
+.footline a { color: #FFFFFF; text-decoration: underline; cursor: pointer; }
+.back { position: absolute; left: 16px; top: 18px; display: inline-flex; width: 44px; height: 44px; border-radius: 22px; background: #FFF6DD; border: 5px solid #1A1423; align-items: center; justify-content: center; font-family: 'Lilita One', sans-serif; font-size: 24px; cursor: pointer; }
+.heading { margin-top: 22px; font-family: 'Lilita One', sans-serif; font-size: 40px; line-height: 1; color: #FFF6DD; -webkit-text-stroke: 10px #1A1423; paint-order: stroke fill; text-shadow: 0 5px 0 #1A1423; }
+.tabs { margin-top: 18px; display: flex; background: #1A1423; border-radius: 14px; padding: 4px; }
+.tab { padding: 2px 14px 0; border-radius: 10px; font-family: 'Lilita One', sans-serif; font-size: 20px; color: #FFF6DD; cursor: pointer; }
+.tab.on { background: #FFF6DD; color: #1A1423; }
+.rows { width: 380px; margin-top: 22px; padding: 0; border-width: 6px; border-radius: 20px; overflow: hidden; }
+.entry { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 3px solid #E9DFC7; }
+.entry:last-child { border-bottom: none; }
+.entry .place { display: inline-flex; min-width: 32px; height: 32px; padding: 0 4px; border-radius: 16px; background: #FFF6DD; border: 4px solid #1A1423; align-items: center; justify-content: center; font-family: 'Lilita One', sans-serif; font-size: 17px; }
+.entry .who { flex: 1; font-weight: 800; font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry .value { font-family: 'VT323', monospace; font-size: 28px; }
+.entry.mine { background: #A0F159; border-top: 5px solid #1A1423; }
+.empty { padding: 18px; text-align: center; font-weight: 800; font-size: 18px; }
+#compose { position: fixed; inset: 0; }

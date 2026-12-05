@@ -1,0 +1,196 @@
+import assert from 'node:assert/strict'
+import {createServer} from 'node:http'
+import type {AddressInfo, Server} from 'node:net'
+import {after, before, beforeEach, test} from 'node:test'
+import {type Context, redis, runWithContext} from '@devvit/web/server'
+import {
+  type Board,
+  Endpoint,
+  type ErrorRsp,
+  type RunReq,
+  type RunRsp,
+  type Today,
+} from '../shared/api.ts'
+import {gameMillis, utcDay} from './daily.ts'
+import {onReq} from './server.ts'
+
+let server: Server
+let serverURL: string
+let player = {userId: 't2_ada', username: 'ada'}
+const hashes = new Map<string, Map<string, string>>()
+const sorted = new Map<string, Map<string, number>>()
+const original = {...redis}
+
+function hash(key: string): Map<string, string> {
+  const found = hashes.get(key) ?? new Map<string, string>()
+  hashes.set(key, found)
+  return found
+}
+
+function zset(key: string): Map<string, number> {
+  const found = sorted.get(key) ?? new Map<string, number>()
+  sorted.set(key, found)
+  return found
+}
+
+function ascending(key: string): string[] {
+  return [...zset(key).entries()]
+    .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+    .map(([member]) => member)
+}
+
+before(async () => {
+  Object.assign(redis, {
+    hGetAll: async (key: string) => Object.fromEntries(hash(key)),
+    hGet: async (key: string, field: string) => hash(key).get(field),
+    hSet: async (key: string, values: Record<string, string>) => {
+      for (const [field, value] of Object.entries(values))
+        hash(key).set(field, value)
+      return Object.keys(values).length
+    },
+    hSetNX: async (key: string, field: string, value: string) => {
+      if (hash(key).has(field)) return 0
+      hash(key).set(field, value)
+      return 1
+    },
+    hIncrBy: async (key: string, field: string, amount: number) => {
+      const value = Number(hash(key).get(field) ?? 0) + amount
+      hash(key).set(field, `${value}`)
+      return value
+    },
+    zAdd: async (
+      key: string,
+      ...members: {member: string; score: number}[]
+    ) => {
+      for (const entry of members) zset(key).set(entry.member, entry.score)
+      return members.length
+    },
+    zCard: async (key: string) => zset(key).size,
+    zRank: async (key: string, member: string) => {
+      const index = ascending(key).indexOf(member)
+      return index < 0 ? undefined : index
+    },
+    zRange: async (
+      key: string,
+      start: number,
+      stop: number,
+      options: {reverse?: boolean},
+    ) => {
+      const members = ascending(key)
+      if (options.reverse) members.reverse()
+      return members
+        .slice(start, stop + 1)
+        .map(member => ({member, score: zset(key).get(member) ?? 0}))
+    },
+  })
+  server = createServer(async (req, rsp) => {
+    await runWithContext(
+      {
+        appName: 'kompyouter',
+        postId: 't3_123',
+        ...player,
+      } as unknown as Context,
+      () => onReq(req, rsp),
+    )
+  })
+  await new Promise<void>(resolve =>
+    server.listen(0, '127.0.0.1', () => resolve()),
+  )
+  serverURL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+})
+
+after(async () => {
+  Object.assign(redis, original)
+  await new Promise<void>((resolve, reject) =>
+    server.close(err => (err ? reject(err) : resolve())),
+  )
+})
+
+beforeEach(() => {
+  hashes.clear()
+  sorted.clear()
+  player = {userId: 't2_ada', username: 'ada'}
+})
+
+async function get<T>(endpoint: Endpoint): Promise<T> {
+  return (await fetch(`${serverURL}/${endpoint}`)).json() as Promise<T>
+}
+
+async function run(wonAll: boolean): Promise<RunRsp> {
+  const req: RunReq = {
+    day: utcDay(),
+    results: [0, 1, 2, 3, 4].map(index => ({
+      won: wonAll || index !== 2,
+      millisLeft: gameMillis(index) / 2,
+    })),
+  }
+  const rsp = await fetch(`${serverURL}/${Endpoint.Run}`, {
+    body: JSON.stringify(req),
+    headers: {'Content-Type': 'application/json'},
+    method: 'POST',
+  })
+  return rsp.json() as Promise<RunRsp>
+}
+
+test('a first visit is fresh and has no result', async () => {
+  const today = await get<Today>(Endpoint.Today)
+  assert.equal(today.you.fresh, true)
+  assert.equal(today.you.played, false)
+  assert.equal(today.players, 0)
+})
+
+test('only the first run of the day counts', async () => {
+  const first = await run(false)
+  assert.equal(first.counted, true)
+  assert.equal(first.score, 4 * 300)
+  assert.deepEqual(first.points, [300, 300, 0, 300, 300])
+  assert.equal(first.rank, 1)
+  assert.equal(first.streak, 1)
+  const practice = await run(true)
+  assert.equal(practice.counted, false)
+  assert.equal(practice.score, 5 * 300)
+  assert.equal(practice.best, 1200)
+  const today = await get<Today>(Endpoint.Today)
+  assert.equal(today.you.played, true)
+  assert.equal(today.you.score, 1200)
+  assert.deepEqual(today.wins, [1, 1, 0, 1, 1])
+})
+
+test('the board ranks players and always shows your row', async () => {
+  await run(false)
+  player = {userId: 't2_bob', username: 'bob'}
+  await run(true)
+  player = {userId: 't2_ada', username: 'ada'}
+  const board = await get<Board>(Endpoint.Board)
+  assert.deepEqual(
+    board.today.map(row => [row.rank, row.name, row.value, row.you]),
+    [
+      [1, 'bob', 1500, false],
+      [2, 'ada', 1200, true],
+    ],
+  )
+  assert.deepEqual(board.youToday, {
+    rank: 2,
+    name: 'You',
+    value: 1200,
+    you: true,
+  })
+  assert.equal(board.streaks.length, 2)
+})
+
+test('a run for another day is not counted', async () => {
+  const rsp = await fetch(`${serverURL}/${Endpoint.Run}`, {
+    body: JSON.stringify({day: utcDay() - 1, results: []}),
+    method: 'POST',
+  })
+  assert.equal(((await rsp.json()) as RunRsp).counted, false)
+})
+
+test('wrong method', async () => {
+  const rsp = await fetch(`${serverURL}/${Endpoint.Run}`)
+  assert.equal(rsp.status, 404)
+  assert.deepEqual<ErrorRsp>(await rsp.json(), {
+    error: 'not found',
+    status: 404,
+  })
+})
