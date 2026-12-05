@@ -290,6 +290,6 @@ test('wins in the broken district fill the shared meter, and the app says thanks
     comments
       .filter(comment => comment.id === 't1_prompt')
       .map(comment => comment.text),
-    [fixedLine(utcDay(), 2)],
+    [fixedLine(breaksOf(utcDay()), 2)],
   )
 })

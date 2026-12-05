@@ -1,6 +1,6 @@
 import {context, reddit, redis} from '@devvit/web/server'
 import type {T3} from '@devvit/web/shared'
-import {FIRST_DAY, utcDay} from './calendar.ts'
+import {breaksOf, FIRST_DAY, utcDay} from './calendar.ts'
 import {pinPrompt} from './comments.ts'
 import {brokenNames} from './repair.ts'
 
@@ -25,7 +25,7 @@ const postKey = (day: number): string => `day:${day}:post`
 export function postTitle(day: number): string {
   const date = new Date(day * 86_400_000)
   const stamp = `${weekdays[date.getUTCDay()]}, ${months[date.getUTCMonth()]} ${date.getUTCDate()}`
-  return `Daily Boot #${day - FIRST_DAY + 1} · ${stamp} · Glitch broke ${brokenNames(day)}`
+  return `Daily Boot #${day - FIRST_DAY + 1} · ${stamp} · Glitch broke ${brokenNames(breaksOf(day))}`
 }
 
 export function postDay(): number {

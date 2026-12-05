@@ -104,6 +104,25 @@ function glitchLine(text: string): HTMLElement {
   return element('div', 'line glitch', `glitch: ${text}_`)
 }
 
+const twistLines: Record<string, string> = {
+  Mirror: 'mirrored it. good luck',
+  UpsideDown: 'flipped it. hold your phone weird',
+  Blink: 'turned the lights off. sometimes',
+  DoubleTime: "made it faster. you're welcome",
+}
+
+function beforeLine(today: Today): string {
+  if (today.breaks.length > 1) return 'broke two this time. greedy? yes'
+  return twistLines[today.breaks[0]?.twist ?? ''] ?? ''
+}
+
+function afterLine(percent: number): string {
+  if (percent >= 100) return "fine. it's fixed. tomorrow i'm back"
+  if (percent >= 80) return `${percent}% fixed?? rude`
+  if (percent >= 50) return "ok that's... a lot of you"
+  return 'barely a scratch'
+}
+
 function lines(today: Today): HTMLElement[] {
   const {weekday, fullWeekday, month, date} = dayName(today.day)
   const broken = new Set(
@@ -130,7 +149,6 @@ function lines(today: Today): HTMLElement[] {
   const repair = today.breaks.length > 0 ? [meter(today.repair.percent)] : []
   const points = today.you.points
   if (today.you.played && points) {
-    const fixed = today.repair.percent >= 100 || today.breaks.length === 0
     return [
       head,
       element(
@@ -151,11 +169,12 @@ function lines(today: Today): HTMLElement[] {
         'line score',
         `SCORE ${number(today.you.score ?? 0)}   RANK #${today.you.rank ?? '-'}`,
       ),
-      ...(fixed ? [] : [glitchLine(`${today.repair.percent}% fixed?? rude`)]),
+      ...(today.breaks.length > 0
+        ? [glitchLine(afterLine(today.repair.percent))]
+        : []),
       ...repair,
     ]
   }
-  const mirrored = today.breaks.some(item => item.twist === 'Mirror')
   if (today.you.fresh) {
     return [
       head,
@@ -179,9 +198,7 @@ function lines(today: Today): HTMLElement[] {
         ? brokenRow(name)
         : element('div', 'line row', row(name, 'OK')),
     ),
-    ...(today.breaks.length > 0
-      ? [glitchLine(mirrored ? 'mirrored it. good luck' : 'good luck')]
-      : []),
+    ...(today.breaks.length > 0 ? [glitchLine(beforeLine(today))] : []),
     ...repair,
     players,
   ]

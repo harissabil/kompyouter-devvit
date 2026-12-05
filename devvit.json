@@ -33,6 +33,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/on/menu/reset-run"
+      },
+      {
+        "label": "Test a twist",
+        "description": "Test only: cycle today's twist through Mirror, Upside down and Blink.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/on/menu/test-twist"
       }
     ]
   },

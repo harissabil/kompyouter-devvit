@@ -1,28 +1,58 @@
 import {reddit, redis} from '@devvit/web/server'
 import type {T1} from '@devvit/web/shared'
 import type {GameResult, Repair} from '../shared/api.ts'
-import {breaksOf, districtNames, districtOrder} from './calendar.ts'
+import {
+  type Break,
+  breaksOf,
+  districtNames,
+  districtOrder,
+  type Twist,
+} from './calendar.ts'
 
 export const REPAIR_GOAL = 25
 
 const repairKey = (day: number): string => `day:${day}:repair`
+const testBreakKey = (day: number): string => `day:${day}:test-break`
+const testBreaks: Break[][] = [
+  [{district: 'OsDiner', twist: 'Mirror'}],
+  [{district: 'OsDiner', twist: 'UpsideDown'}],
+  [{district: 'SiliconStreet', twist: 'Blink'}],
+]
+
+export async function currentBreaks(day: number): Promise<Break[]> {
+  const test = await redis.get(testBreakKey(day))
+  return test === undefined
+    ? breaksOf(day)
+    : (testBreaks[Number(test)] ?? breaksOf(day))
+}
+
+export async function cycleTestBreak(day: number): Promise<string> {
+  const next = Number((await redis.get(testBreakKey(day))) ?? -1) + 1
+  if (next >= testBreaks.length) {
+    await redis.del(testBreakKey(day))
+    return "Test twist off: today's real break is back."
+  }
+  await redis.set(testBreakKey(day), `${next}`)
+  const [chosen] = testBreaks[next] ?? []
+  return `Test twist: ${districtNames[chosen?.district ?? ''] ?? ''} ${chosen?.twist ?? ''}.`
+}
 const fixersKey = (day: number): string => `day:${day}:fixers`
 
-export function brokenNames(day: number): string {
-  return breaksOf(day)
+export function brokenNames(breaks: Break[]): string {
+  return breaks
     .map(({district}) => districtNames[district] ?? district)
     .join(' and ')
 }
 
 export async function repairOf(day: number): Promise<Repair> {
-  const goal = REPAIR_GOAL * breaksOf(day).length
+  const goal = REPAIR_GOAL * (await currentBreaks(day)).length
   const wins = Number((await redis.hGet(repairKey(day), 'wins')) ?? 0)
   return {wins, goal, percent: Math.min(100, Math.floor((wins * 100) / goal))}
 }
 
-export function fixedLine(day: number, fixers: number): string {
-  const verb = breaksOf(day).length > 1 ? 'are' : 'is'
-  return `${brokenNames(day)} ${verb} fixed. Thanks, ${fixers} of you.`
+export function fixedLine(breaks: Break[], fixers: number): string {
+  const verb = breaks.length > 1 ? 'are' : 'is'
+  return `${brokenNames(breaks)} ${verb} fixed. Thanks, ${fixers} of you.`
 }
 
 export async function addRepair(
@@ -31,11 +61,12 @@ export async function addRepair(
   results: GameResult[],
   prompt: () => Promise<T1>,
 ): Promise<number> {
-  const fixes = breaksOf(day).filter(
+  const breaks = await currentBreaks(day)
+  const fixes = breaks.filter(
     ({district}) => results[districtOrder.indexOf(district)]?.won,
   ).length
   if (fixes === 0) return 0
-  const goal = REPAIR_GOAL * breaksOf(day).length
+  const goal = REPAIR_GOAL * breaks.length
   const wins = await redis.hIncrBy(repairKey(day), 'wins', fixes)
   await redis.hSet(fixersKey(day), {[userId]: '1'})
   if (
@@ -45,7 +76,7 @@ export async function addRepair(
     const fixers = Object.keys(await redis.hGetAll(fixersKey(day))).length
     await reddit.submitComment({
       id: await prompt(),
-      text: fixedLine(day, fixers),
+      text: fixedLine(breaks, fixers),
       runAs: 'APP',
     })
   }

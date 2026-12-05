@@ -15,9 +15,11 @@ import {
   type RunRsp,
   type Today,
 } from '../shared/api.ts'
+import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, resetRun, submitRun, today} from './daily.ts'
 import {postToday} from './posts.ts'
+import {cycleTestBreak} from './repair.ts'
 
 type AnyRsp =
   | Today
@@ -70,6 +72,14 @@ async function route(
         break
       case Endpoint.Board:
         rsp = await board()
+        break
+      case Endpoint.OnMenuTestTwist:
+        rsp = {
+          showToast: {
+            text: await cycleTestBreak(utcDay()),
+            appearance: 'success',
+          },
+        }
         break
       case Endpoint.OnMenuResetRun:
         await resetRun()
