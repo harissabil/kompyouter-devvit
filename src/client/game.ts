@@ -30,6 +30,26 @@ for (const stage of document.querySelectorAll<HTMLElement>('.stage'))
 
 const todayLoad = loadToday()
 
+type GameFile = {path: string; size: number}
+type Loading = {kompyouterLoaded: number}
+
+async function showProgress(): Promise<void> {
+  const files: GameFile[] = await (await fetch('files.json')).json()
+  const total = files
+    .filter(file => file.path.endsWith('.gz'))
+    .reduce((sum, file) => sum + file.size, 0)
+  const bar = byId('progress')
+  const step = (): void => {
+    const loaded = (window as unknown as Loading).kompyouterLoaded
+    bar.style.width = `${Math.max(4, Math.min(100, (loaded * 100) / total))}%`
+    if (!byId('loading').classList.contains('hidden'))
+      requestAnimationFrame(step)
+  }
+  step()
+}
+
+void showProgress()
+
 function showOnly(id: string | null): void {
   for (const name of ['loading', 'result', 'board'])
     byId(name).classList.toggle('hidden', name !== id)

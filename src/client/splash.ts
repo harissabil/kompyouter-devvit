@@ -183,8 +183,8 @@ function show(today: Today): void {
 async function preloadGame(): Promise<void> {
   const started = performance.now()
   const files = await (await fetch('game/files.json')).json()
-  for (const file of files as string[])
-    await fetch(file, {priority: 'low'} as RequestInit)
+  for (const file of files as {path: string}[])
+    await fetch(file.path, {priority: 'low'} as RequestInit)
   report(
     `preload ${Math.round(performance.now() - started)}ms ${resourceTimings()}`,
   )

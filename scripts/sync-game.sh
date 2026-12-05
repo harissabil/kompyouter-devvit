@@ -2,10 +2,21 @@
 set -e
 build=../../kompyouter-daily/app/webApp/build/dist/wasmJs/productionExecutable
 cd "$(dirname "$0")/.."
-rm -f public/game/*.wasm public/game/webApp.js
-cp "$build"/*.wasm "$build"/webApp.js public/game/
+rm -f public/game/*.wasm public/game/*.wasm.gz public/game/webApp.js
+cp "$build"/webApp.js public/game/
+for wasm in "$build"/*.wasm; do gzip -9 -c "$wasm" > "public/game/$(basename "$wasm").gz"; done
 rm -rf public/game/composeResources
 cp -r "$build"/composeResources public/game/
+rm -f public/game/composeResources/*/font/eb_garamond_italic.ttf
 cd public/game
-printf '[%s]\n' "$(ls *.wasm webApp.js | sed 's/.*/"game\/&"/' | paste -sd, -)" > files.json
+{
+  printf '['
+  first=1
+  for file in *.wasm.gz webApp.js; do
+    [ $first = 1 ] || printf ','
+    first=0
+    printf '{"path":"game/%s","size":%s}' "$file" "$(wc -c < "$file" | tr -d ' ')"
+  done
+  printf ']\n'
+} > files.json
 cat files.json

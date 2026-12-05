@@ -1,10 +1,12 @@
 .layer { position: fixed; inset: 0; z-index: 10; background: #1F7A5C; overflow: hidden; }
 .panel { width: 440px; height: 880px; display: flex; flex-direction: column; align-items: center; }
-#loading .panel { justify-content: center; gap: 28px; }
+#loading .panel { justify-content: center; gap: 22px; }
 .title { font-family: 'Lilita One', sans-serif; font-size: 64px; color: #FFF6DD; -webkit-text-stroke: 14px #1A1423; paint-order: stroke fill; text-shadow: 0 7px 0 #1A1423; }
 .bar { width: 300px; height: 30px; border: 6px solid #1A1423; border-radius: 16px; background: #1A1423; overflow: hidden; box-shadow: 0 6px 0 #1A1423; }
-.bar div { width: 30%; height: 100%; border-radius: 10px; background: #A0F159; animation: crawl 1.4s ease-in-out infinite; }
-@keyframes crawl { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.bar div { width: 4%; height: 100%; border-radius: 10px; background: #A0F159; transition: width 200ms linear; }
+.kompy { animation: bob 1.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .kompy { animation: none; } }
 .note, .caption, .footline { font-weight: 800; font-size: 18px; color: #D8F0E4; text-align: center; }
 .caption { margin-top: 18px; }
 .big { font-family: 'Lilita One', sans-serif; font-size: 80px; line-height: 1; margin-top: 4px; color: #FFF6DD; -webkit-text-stroke: 16px #1A1423; paint-order: stroke fill; text-shadow: 0 8px 0 #1A1423; }

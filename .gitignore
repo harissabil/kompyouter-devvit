@@ -3,6 +3,7 @@
 /public/*.js*
 /.env
 /public/game/*.wasm
+/public/game/*.wasm.gz
 /public/game/webApp.js
 /public/game/composeResources/
 /public/game/files.json
