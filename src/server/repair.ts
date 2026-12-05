@@ -1,13 +1,7 @@
 import {reddit, redis} from '@devvit/web/server'
 import type {T1} from '@devvit/web/shared'
 import type {GameResult, Repair} from '../shared/api.ts'
-import {
-  type Break,
-  breaksOf,
-  districtNames,
-  districtOrder,
-  type Twist,
-} from './calendar.ts'
+import {type Break, breaksOf, districtNames, districtOrder} from './calendar.ts'
 
 export const REPAIR_GOAL = 25
 
