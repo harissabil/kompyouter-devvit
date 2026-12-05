@@ -40,6 +40,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/on/menu/test-twist"
+      },
+      {
+        "label": "Test a game",
+        "description": "Test only: force one game into today's run.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/on/menu/test-game"
       }
     ]
   },

@@ -6,6 +6,7 @@ export type Repair = {wins: number; goal: number; percent: number}
 
 export type Today = {
   day: number
+  testGame: string | null
   difficulty: string
   breaks: {district: string; twist: string}[]
   repair: Repair
@@ -63,6 +64,7 @@ export const Endpoint = {
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnMenuResetRun: 'internal/on/menu/reset-run',
   OnMenuTestTwist: 'internal/on/menu/test-twist',
+  OnMenuTestGame: 'internal/on/menu/test-game',
   DailyPostTask: 'internal/scheduler/daily-post',
 } as const
 
@@ -76,6 +78,7 @@ export const EndpointMethod = {
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnMenuResetRun]: 'POST',
   [Endpoint.OnMenuTestTwist]: 'POST',
+  [Endpoint.OnMenuTestGame]: 'POST',
   [Endpoint.DailyPostTask]: 'POST',
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}
 

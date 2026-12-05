@@ -10,7 +10,7 @@ import type {
 import {difficultyOf, FIRST_DAY, speedOf, utcDay} from './calendar.ts'
 import {hasCommented, pinPrompt} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
-import {addRepair, currentBreaks, repairOf} from './repair.ts'
+import {addRepair, currentBreaks, repairOf, testGame} from './repair.ts'
 import {liveStreak, readUser, userKey} from './users.ts'
 
 export const GAMES = 5
@@ -90,6 +90,7 @@ export async function today(): Promise<Today> {
   const played = user?.lastDay === day
   return {
     day,
+    testGame: await testGame(),
     difficulty: difficultyOf(day).name,
     breaks: await currentBreaks(day),
     repair: await repairOf(day),

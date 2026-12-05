@@ -76,3 +76,21 @@ export async function addRepair(
   }
   return Math.round((fixes * 100) / goal)
 }
+
+const testGameKey = 'test:game'
+const testGames = ['PixelMix', 'GateKeeper', 'ClockTick']
+
+export async function testGame(): Promise<string | null> {
+  const index = await redis.get(testGameKey)
+  return index === undefined ? null : (testGames[Number(index)] ?? null)
+}
+
+export async function cycleTestGame(): Promise<string> {
+  const next = Number((await redis.get(testGameKey)) ?? -1) + 1
+  if (next >= testGames.length) {
+    await redis.del(testGameKey)
+    return 'Test game off.'
+  }
+  await redis.set(testGameKey, `${next}`)
+  return `Test game: ${testGames[next]}.`
+}
