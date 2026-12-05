@@ -7,36 +7,41 @@ import type {
   RunRsp,
   Today,
 } from '../shared/api.ts'
-import {FIRST_DAY, utcDay} from './calendar.ts'
+import {difficultyOf, FIRST_DAY, speedOf, utcDay} from './calendar.ts'
 import {hasCommented} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
 import {liveStreak, readUser, userKey} from './users.ts'
 
 export const GAMES = 5
-export const MAX_SCORE = 2500
+const PERFECT_POINTS = 2500
 const BASE_MILLIS = 8000
-const SPEEDS = [1, 1, 1.25, 1.25, 1.5]
 const WIN_POINTS = 100
 const TIME_POINTS = 400
 const BOARD_ROWS = 8
 
-export function gameMillis(index: number): number {
-  return Math.round(BASE_MILLIS / (SPEEDS[index] ?? 1))
+export function gameMillis(day: number, index: number): number {
+  return Math.round(BASE_MILLIS / speedOf(difficultyOf(day).steps[index] ?? 1))
 }
 
-export function gamePoints(results: GameResult[]): number[] {
+export function maxScore(day: number): number {
+  return (PERFECT_POINTS * difficultyOf(day).percent) / 100
+}
+
+export function gamePoints(day: number, results: GameResult[]): number[] {
+  const percent = difficultyOf(day).percent
   return results.slice(0, GAMES).map((result, index) => {
     if (!result.won) return 0
-    const duration = gameMillis(index)
+    const duration = gameMillis(day, index)
     const left = Math.min(Math.max(result.millisLeft, 0), duration)
-    return WIN_POINTS + Math.round((TIME_POINTS * left) / duration)
+    const points = WIN_POINTS + Math.round((TIME_POINTS * left) / duration)
+    return Math.floor((points * percent + 50) / 100)
   })
 }
 
-export function scoreRun(results: GameResult[]): number {
+export function scoreRun(day: number, results: GameResult[]): number {
   return Math.min(
-    gamePoints(results).reduce((sum, points) => sum + points, 0),
-    MAX_SCORE,
+    gamePoints(day, results).reduce((sum, points) => sum + points, 0),
+    maxScore(day),
   )
 }
 
@@ -84,6 +89,7 @@ export async function today(): Promise<Today> {
   const played = user?.lastDay === day
   return {
     day,
+    difficulty: difficultyOf(day).name,
     ended,
     todayPost: ended ? ((await dailyPostId(current)) ?? null) : null,
     top: await topOf(day),
@@ -107,8 +113,8 @@ export async function today(): Promise<Today> {
 export async function submitRun(req: RunReq): Promise<RunRsp> {
   const day = utcDay()
   const userId = context.userId
-  const points = gamePoints(req.results)
-  const score = scoreRun(req.results)
+  const points = gamePoints(day, req.results)
+  const score = scoreRun(day, req.results)
   const valid =
     userId !== undefined && req.day === day && req.results.length === GAMES
   const first =

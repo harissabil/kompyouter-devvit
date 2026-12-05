@@ -72,8 +72,9 @@ function row(name: string, status: string): string {
 }
 
 function lines(today: Today): HTMLElement[] {
-  const {weekday, month, date} = dayName(today.day)
-  const stamp = `${weekday} ${month} ${date}`.toUpperCase()
+  const {fullWeekday, month, date} = dayName(today.day)
+  const stamp =
+    `${fullWeekday}: ${today.difficulty} · ${month} ${date}`.toUpperCase()
   const head = [
     element('div', 'line head', `KOMPYOUTER BIOS    BOOT #${today.number}`),
   ]

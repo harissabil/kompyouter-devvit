@@ -11,7 +11,7 @@ import {
   type RunRsp,
   type Today,
 } from '../shared/api.ts'
-import {utcDay} from './calendar.ts'
+import {difficultyOf, utcDay} from './calendar.ts'
 import {scoreLine} from './comments.ts'
 import {gameMillis} from './daily.ts'
 import {postTitle} from './posts.ts'
@@ -142,7 +142,7 @@ async function run(wonAll: boolean): Promise<RunRsp> {
     day: utcDay(),
     results: [0, 1, 2, 3, 4].map(index => ({
       won: wonAll || index !== 2,
-      millisLeft: gameMillis(index) / 2,
+      millisLeft: gameMillis(utcDay(), index) / 2,
     })),
   }
   const rsp = await fetch(`${serverURL}/${Endpoint.Run}`, {
@@ -163,17 +163,18 @@ test('a first visit is fresh and has no result', async () => {
 test('only the first run of the day counts', async () => {
   const first = await run(false)
   assert.equal(first.counted, true)
-  assert.equal(first.score, 4 * 300)
-  assert.deepEqual(first.points, [300, 300, 0, 300, 300])
+  const half = Math.floor((300 * difficultyOf(utcDay()).percent + 50) / 100)
+  assert.equal(first.score, 4 * half)
+  assert.deepEqual(first.points, [half, half, 0, half, half])
   assert.equal(first.rank, 1)
   assert.equal(first.streak, 1)
   const practice = await run(true)
   assert.equal(practice.counted, false)
-  assert.equal(practice.score, 5 * 300)
-  assert.equal(practice.best, 1200)
+  assert.equal(practice.score, 5 * half)
+  assert.equal(practice.best, 4 * half)
   const today = await get<Today>(Endpoint.Today)
   assert.equal(today.you.played, true)
-  assert.equal(today.you.score, 1200)
+  assert.equal(today.you.score, 4 * half)
   assert.deepEqual(today.wins, [1, 1, 0, 1, 1])
 })
 
@@ -182,18 +183,19 @@ test('the board ranks players and always shows your row', async () => {
   player = {userId: 't2_bob', username: 'bob'}
   await run(true)
   player = {userId: 't2_ada', username: 'ada'}
+  const half = Math.floor((300 * difficultyOf(utcDay()).percent + 50) / 100)
   const board = await get<Board>(Endpoint.Board)
   assert.deepEqual(
     board.today.map(row => [row.rank, row.name, row.value, row.you]),
     [
-      [1, 'bob', 1500, false],
-      [2, 'ada', 1200, true],
+      [1, 'bob', 5 * half, false],
+      [2, 'ada', 4 * half, true],
     ],
   )
   assert.deepEqual(board.youToday, {
     rank: 2,
     name: 'You',
-    value: 1200,
+    value: 4 * half,
     you: true,
   })
   assert.equal(board.streaks.length, 2)

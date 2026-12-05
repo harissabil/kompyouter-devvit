@@ -28,7 +28,15 @@ const months = [
   'Nov',
   'Dec',
 ]
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const weekdays = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+]
 
 export function fitStage(
   stage: HTMLElement,
@@ -63,12 +71,14 @@ export function loadToday(): Promise<Today> {
 
 export function dayName(day: number): {
   weekday: string
+  fullWeekday: string
   month: string
   date: number
 } {
   const date = new Date(day * 86_400_000)
   return {
-    weekday: weekdays[date.getUTCDay()] ?? '',
+    weekday: (weekdays[date.getUTCDay()] ?? '').slice(0, 3),
+    fullWeekday: weekdays[date.getUTCDay()] ?? '',
     month: months[date.getUTCMonth()] ?? '',
     date: date.getUTCDate(),
   }

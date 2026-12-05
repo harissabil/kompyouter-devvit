@@ -4,6 +4,7 @@ export type GameResult = {won: boolean; millisLeft: number}
 
 export type Today = {
   day: number
+  difficulty: string
   ended: boolean
   todayPost: string | null
   top: {name: string; score: number} | null
