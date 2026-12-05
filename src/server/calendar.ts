@@ -71,9 +71,10 @@ export const districtNames: Record<string, string> = {
 }
 
 export const fairBreaks: Record<string, Twist[]> = {
-  SiliconStreet: ['Blink'],
-  OsDiner: ['Mirror', 'UpsideDown'],
-  MemoryLane: ['Blink'],
+  SiliconStreet: ['Mirror', 'UpsideDown', 'Blink'],
+  OsDiner: ['Mirror', 'UpsideDown', 'Blink'],
+  NetworkDocks: ['Mirror', 'UpsideDown', 'Blink'],
+  MemoryLane: ['UpsideDown', 'Blink'],
 }
 
 function seeded(seed: number): () => number {
