@@ -7,9 +7,10 @@ import type {
   RunRsp,
   Today,
 } from '../shared/api.ts'
-import {difficultyOf, FIRST_DAY, speedOf, utcDay} from './calendar.ts'
-import {hasCommented} from './comments.ts'
+import {breaksOf, difficultyOf, FIRST_DAY, speedOf, utcDay} from './calendar.ts'
+import {hasCommented, pinPrompt} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
+import {addRepair, repairOf} from './repair.ts'
 import {liveStreak, readUser, userKey} from './users.ts'
 
 export const GAMES = 5
@@ -90,6 +91,8 @@ export async function today(): Promise<Today> {
   return {
     day,
     difficulty: difficultyOf(day).name,
+    breaks: breaksOf(day),
+    repair: await repairOf(day),
     ended,
     todayPost: ended ? ((await dailyPostId(current)) ?? null) : null,
     top: await topOf(day),
@@ -136,12 +139,19 @@ export async function submitRun(req: RunReq): Promise<RunRsp> {
       if (result.won) await redis.hIncrBy(winsKey(day), `${index}`, 1)
     }
   }
+  const postId = context.postId
+  const added =
+    first && postId
+      ? await addRepair(day, userId, req.results, () => pinPrompt(day, postId))
+      : 0
   console.log(
     `[run] instance=${req.instance} user=${userId} day=${req.day} counted=${first} score=${score}`,
   )
   const user = userId ? await readUser(userId) : null
   return {
     counted: first,
+    repair: await repairOf(day),
+    added,
     score,
     points,
     rank: userId ? await rankOf(scoresKey(day), userId) : null,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {difficultyOf, FIRST_DAY} from './calendar.ts'
+import {breaksOf, difficultyOf, FIRST_DAY, fairBreaks} from './calendar.ts'
 import {gameMillis, gamePoints, maxScore, scoreRun} from './daily.ts'
 
 const sunday = FIRST_DAY
@@ -53,4 +53,26 @@ test('time left is clamped so a client cannot inflate the score', () => {
     [500, 100],
   )
   assert.deepEqual(gamePoints(sunday, [{won: true, millisLeft: 0}]), [150])
+})
+
+test('Glitch breaks one district a day, two on Saturday and Sunday, always with a fair twist', () => {
+  for (let day = FIRST_DAY; day < FIRST_DAY + 70; day++) {
+    const breaks = breaksOf(day)
+    assert.equal(breaks.length, difficultyOf(day).breaks, `${day}`)
+    assert.equal(new Set(breaks.map(item => item.district)).size, breaks.length)
+    for (const item of breaks)
+      assert.ok(
+        fairBreaks[item.district]?.includes(item.twist),
+        `${day} ${item.district}`,
+      )
+  }
+  assert.deepEqual(breaksOf(FIRST_DAY + 3), breaksOf(FIRST_DAY + 3))
+})
+
+test('the fair breaks match the table core checks', () => {
+  assert.deepEqual(fairBreaks, {
+    SiliconStreet: ['Blink'],
+    OsDiner: ['Mirror', 'UpsideDown'],
+    MemoryLane: ['Blink'],
+  })
 })

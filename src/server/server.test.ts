@@ -11,10 +11,11 @@ import {
   type RunRsp,
   type Today,
 } from '../shared/api.ts'
-import {difficultyOf, utcDay} from './calendar.ts'
+import {breaksOf, difficultyOf, districtOrder, utcDay} from './calendar.ts'
 import {scoreLine} from './comments.ts'
 import {gameMillis} from './daily.ts'
 import {postTitle} from './posts.ts'
+import {fixedLine, REPAIR_GOAL} from './repair.ts'
 import {onReq} from './server.ts'
 
 let server: Server
@@ -219,8 +220,14 @@ test('wrong method', async () => {
 })
 
 test('the daily post is titled with its boot number and date', () => {
-  assert.equal(postTitle(20793), 'Daily Boot #1 · Sun, Dec 6')
-  assert.equal(postTitle(20794), 'Daily Boot #2 · Mon, Dec 7')
+  assert.match(
+    postTitle(20793),
+    /^Daily Boot #1 · Sun, Dec 6 · Glitch broke \S/,
+  )
+  assert.match(
+    postTitle(20794),
+    /^Daily Boot #2 · Mon, Dec 7 · Glitch broke \S/,
+  )
 })
 
 test("an old post shows its own day as ended and points to today's post", async () => {
@@ -258,4 +265,31 @@ test('a score is commented once, after a counted run, as a reply to the pinned p
     ],
   )
   assert.equal((await get<Today>(Endpoint.Today)).you.commented, true)
+})
+
+test('wins in the broken district fill the shared meter, and the app says thanks once at 100%', async () => {
+  const broken = breaksOf(utcDay()).map(({district}) =>
+    districtOrder.indexOf(district),
+  )
+  const first = await run(true)
+  assert.equal(first.repair.wins, broken.length)
+  assert.equal(
+    first.added,
+    Math.round((broken.length * 100) / first.repair.goal),
+  )
+  strings.set(`day:${utcDay()}:prompt`, 't1_prompt')
+  hashes
+    .get(`day:${utcDay()}:repair`)
+    ?.set('wins', `${REPAIR_GOAL * broken.length - 1}`)
+  player = {userId: 't2_bob', username: 'bob', postId: 't3_123'}
+  const last = await run(true)
+  assert.equal(last.repair.percent, 100)
+  player = {userId: 't2_cy', username: 'cy', postId: 't3_123'}
+  await run(true)
+  assert.deepEqual(
+    comments
+      .filter(comment => comment.id === 't1_prompt')
+      .map(comment => comment.text),
+    [fixedLine(utcDay(), 2)],
+  )
 })

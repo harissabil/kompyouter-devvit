@@ -2,9 +2,13 @@ export type ErrorRsp = {error: string; status: number}
 
 export type GameResult = {won: boolean; millisLeft: number}
 
+export type Repair = {wins: number; goal: number; percent: number}
+
 export type Today = {
   day: number
   difficulty: string
+  breaks: {district: string; twist: string}[]
+  repair: Repair
   ended: boolean
   todayPost: string | null
   top: {name: string; score: number} | null
@@ -28,6 +32,8 @@ export type RunReq = {day: number; results: GameResult[]; instance?: string}
 
 export type RunRsp = {
   counted: boolean
+  repair: Repair
+  added: number
   score: number
   points: number[]
   rank: number | null
