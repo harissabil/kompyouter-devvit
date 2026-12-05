@@ -19,6 +19,7 @@ export type Today = {
     score: number | null
     points: number[] | null
     rank: number | null
+    commented: boolean
   }
 }
 
@@ -50,6 +51,7 @@ export const Endpoint = {
   Run: 'api/run',
   Board: 'api/board',
   Log: 'api/log',
+  Comment: 'api/comment',
   OnAppInstall: 'internal/on/app/install',
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnMenuResetRun: 'internal/on/menu/reset-run',
@@ -61,8 +63,11 @@ export const EndpointMethod = {
   [Endpoint.Run]: 'POST',
   [Endpoint.Board]: 'GET',
   [Endpoint.Log]: 'POST',
+  [Endpoint.Comment]: 'POST',
   [Endpoint.OnAppInstall]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnMenuResetRun]: 'POST',
   [Endpoint.DailyPostTask]: 'POST',
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}
+
+export type CommentRsp = {posted: boolean}

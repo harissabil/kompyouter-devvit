@@ -8,7 +8,9 @@ import type {
   Today,
 } from '../shared/api.ts'
 import {FIRST_DAY, utcDay} from './calendar.ts'
+import {hasCommented} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
+import {liveStreak, readUser, userKey} from './users.ts'
 
 export const GAMES = 5
 export const MAX_SCORE = 2500
@@ -40,33 +42,8 @@ export function scoreRun(results: GameResult[]): number {
 
 const scoresKey = (day: number): string => `day:${day}:scores`
 const winsKey = (day: number): string => `day:${day}:wins`
-const userKey = (userId: string): string => `user:${userId}`
 const streaksKey = 'streaks'
 const namesKey = 'names'
-
-type User = {
-  lastDay: number
-  streak: number
-  best: number
-  score: number
-  points: number[]
-}
-
-async function readUser(userId: string): Promise<User | null> {
-  const user = await redis.hGetAll(userKey(userId))
-  if (!user.lastDay) return null
-  return {
-    lastDay: Number(user.lastDay),
-    streak: Number(user.streak ?? 0),
-    best: Number(user.best ?? 0),
-    score: Number(user.lastScore ?? 0),
-    points: (user.lastPoints ?? '').split(',').filter(Boolean).map(Number),
-  }
-}
-
-function liveStreak(user: User | null, day: number): number {
-  return user && user.lastDay >= day - 1 ? user.streak : 0
-}
 
 async function rankOf(key: string, member: string): Promise<number | null> {
   const players = await redis.zCard(key)
@@ -122,6 +99,7 @@ export async function today(): Promise<Today> {
       score: played ? (user?.score ?? 0) : null,
       points: played ? (user?.points ?? null) : null,
       rank: played && userId ? await rankOf(scoresKey(day), userId) : null,
+      commented: userId ? await hasCommented(day, userId) : false,
     },
   }
 }

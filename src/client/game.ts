@@ -1,4 +1,11 @@
-import type {Board, BoardRow, RunReq, RunRsp, Today} from '../shared/api.ts'
+import type {
+  Board,
+  BoardRow,
+  CommentRsp,
+  RunReq,
+  RunRsp,
+  Today,
+} from '../shared/api.ts'
 import {
   byId,
   dayName,
@@ -105,8 +112,16 @@ function showResult(
     return row
   })
   byId('result-games').replaceChildren(...rows)
+  showComment(counted, today.you.commented)
   byId('next-boot').textContent = `Next boot in ${untilNextBoot()}`
   showOnly('result')
+}
+
+function showComment(eligible: boolean, commented: boolean): void {
+  const button = byId('comment')
+  button.classList.toggle('hidden', !eligible)
+  button.classList.toggle('done', commented)
+  button.textContent = commented ? 'Score commented' : 'Comment my score'
 }
 
 function boardRow(row: BoardRow, unit: string): HTMLElement {
@@ -178,6 +193,13 @@ page.kompyouterRunFinished = async (request: string) => {
 }
 
 byId('practice').addEventListener('click', start)
+byId('comment').addEventListener('click', async () => {
+  const button = byId('comment')
+  if (button.classList.contains('done')) return
+  button.classList.add('done')
+  const result = await getJson<CommentRsp>('/api/comment', {})
+  showComment(true, result.posted)
+})
 byId('open-board').addEventListener('click', async () => {
   showOnly('board')
   showBoard('today')

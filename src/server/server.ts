@@ -7,6 +7,7 @@ import type {
 } from '@devvit/web/shared'
 import {
   type Board,
+  type CommentRsp,
   Endpoint,
   EndpointMethod,
   type ErrorRsp,
@@ -14,10 +15,18 @@ import {
   type RunRsp,
   type Today,
 } from '../shared/api.ts'
+import {commentScore} from './comments.ts'
 import {board, resetRun, submitRun, today} from './daily.ts'
 import {postToday} from './posts.ts'
 
-type AnyRsp = Today | RunRsp | Board | UiResponse | TriggerResponse | ErrorRsp
+type AnyRsp =
+  | Today
+  | RunRsp
+  | Board
+  | CommentRsp
+  | UiResponse
+  | TriggerResponse
+  | ErrorRsp
 
 export async function onReq(
   reqMsg: IncomingMessage,
@@ -56,6 +65,9 @@ async function route(
         rsp = {}
         break
       }
+      case Endpoint.Comment:
+        rsp = await commentScore()
+        break
       case Endpoint.Board:
         rsp = await board()
         break

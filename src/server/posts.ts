@@ -1,6 +1,7 @@
 import {context, reddit, redis} from '@devvit/web/server'
 import type {T3} from '@devvit/web/shared'
 import {FIRST_DAY, utcDay} from './calendar.ts'
+import {pinPrompt} from './comments.ts'
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const months = [
@@ -54,5 +55,6 @@ export async function postToday(): Promise<{
   const yesterday = await dailyPostId(day - 1)
   if (yesterday) await (await reddit.getPostById(yesterday)).unsticky()
   await post.sticky(1)
+  await pinPrompt(day, post.id)
   return {id: post.id, url: post.url, created: true}
 }

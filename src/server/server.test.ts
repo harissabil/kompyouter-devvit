@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import type {AddressInfo, Server} from 'node:net'
 import {after, before, beforeEach, test} from 'node:test'
-import {type Context, redis, runWithContext} from '@devvit/web/server'
+import {type Context, reddit, redis, runWithContext} from '@devvit/web/server'
 import {
   type Board,
   Endpoint,
@@ -12,6 +12,7 @@ import {
   type Today,
 } from '../shared/api.ts'
 import {utcDay} from './calendar.ts'
+import {scoreLine} from './comments.ts'
 import {gameMillis} from './daily.ts'
 import {postTitle} from './posts.ts'
 import {onReq} from './server.ts'
@@ -23,6 +24,8 @@ const strings = new Map<string, string>()
 const hashes = new Map<string, Map<string, string>>()
 const sorted = new Map<string, Map<string, number>>()
 const original = {...redis}
+const originalReddit = {...reddit}
+const comments: {id: string; text: string; runAs?: string}[] = []
 
 function hash(key: string): Map<string, string> {
   const found = hashes.get(key) ?? new Map<string, string>()
@@ -88,6 +91,16 @@ before(async () => {
         .map(member => ({member, score: zset(key).get(member) ?? 0}))
     },
   })
+  Object.assign(reddit, {
+    submitComment: async (options: {
+      id: string
+      text: string
+      runAs?: string
+    }) => {
+      comments.push(options)
+      return {id: `t1_${comments.length}`, distinguish: async () => {}}
+    },
+  })
   server = createServer(async (req, rsp) => {
     await runWithContext(
       {
@@ -106,12 +119,14 @@ before(async () => {
 
 after(async () => {
   Object.assign(redis, original)
+  Object.assign(reddit, originalReddit)
   await new Promise<void>((resolve, reject) =>
     server.close(err => (err ? reject(err) : resolve())),
   )
 })
 
 beforeEach(() => {
+  comments.length = 0
   strings.clear()
   hashes.clear()
   sorted.clear()
@@ -213,4 +228,32 @@ test("an old post shows its own day as ended and points to today's post", async 
   assert.equal(today.day, utcDay() - 1)
   assert.equal(today.ended, true)
   assert.equal(today.todayPost, 't3_today')
+})
+
+test('the score comment reads like the spec', () => {
+  assert.equal(
+    scoreLine(20804, [480, 410, 0, 455, 495], 1840, 4),
+    'Daily Boot #12 · 1,840 · ✓✓✗✓✓ · streak 4',
+  )
+})
+
+test('a score is commented once, after a counted run, as a reply to the pinned prompt', async () => {
+  const comment = async (): Promise<boolean> =>
+    (
+      (await (
+        await fetch(`${serverURL}/${Endpoint.Comment}`, {method: 'POST'})
+      ).json()) as {posted: boolean}
+    ).posted
+  assert.equal(await comment(), false)
+  await run(false)
+  assert.equal(await comment(), true)
+  assert.equal(await comment(), false)
+  assert.deepEqual(
+    comments.map(({id, runAs}) => [id, runAs]),
+    [
+      ['t3_123', 'APP'],
+      ['t1_1', 'USER'],
+    ],
+  )
+  assert.equal((await get<Today>(Endpoint.Today)).you.commented, true)
 })

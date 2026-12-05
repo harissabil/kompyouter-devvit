@@ -19,7 +19,10 @@
 .meter { width: 96px; height: 12px; background: #E9DFC7; border: 3px solid #1A1423; border-radius: 8px; overflow: hidden; }
 .meter div { height: 100%; }
 .share { width: 80px; white-space: nowrap; text-align: right; font-weight: 700; font-size: 14px; color: #5A5466; }
-#open-board { margin-top: 34px; width: 376px; font-size: 32px; padding: 10px 20px 6px; }
+#comment { margin-top: 30px; width: 400px; font-size: 32px; padding: 10px 20px 6px; }
+#comment.done { background: #FFF6DD; }
+.row { margin-top: 22px; display: flex; gap: 10px; }
+.row .button { font-size: 22px; padding: 6px 14px 2px; border-width: 5px; box-shadow: 0 6px 0 #1A1423; }
 .footline { margin-top: 26px; }
 .footline a { color: #FFFFFF; text-decoration: underline; cursor: pointer; }
 .back { position: absolute; left: 16px; top: 18px; display: inline-flex; width: 44px; height: 44px; border-radius: 22px; background: #FFF6DD; border: 5px solid #1A1423; align-items: center; justify-content: center; font-family: 'Lilita One', sans-serif; font-size: 24px; cursor: pointer; }

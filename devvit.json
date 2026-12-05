@@ -52,5 +52,12 @@
         "cron": "0 0 * * *"
       }
     }
+  },
+  "permissions": {
+    "reddit": {
+      "asUser": [
+        "SUBMIT_COMMENT"
+      ]
+    }
   }
 }
