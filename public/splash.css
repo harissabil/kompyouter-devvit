@@ -1,11 +1,13 @@
 #card { width: 440px; height: 600px; overflow: hidden; }
 #backdrop { position: absolute; left: 0; top: 0; }
-#screen { position: absolute; left: 52px; top: 48px; width: 340px; font-family: 'VT323', monospace; color: #A0F159; }
+#screen { position: absolute; left: 66px; top: 42px; width: 344px; font-family: 'VT323', monospace; color: #A0F159; transform: scale(0.9); transform-origin: 0 0; }
+#screen .tag { background: #FF3FA4; color: #FFF6DD; padding: 0 6px; }
 #screen .line { white-space: pre; line-height: 1.08; overflow: hidden; }
 #screen .head { font-size: 22px; color: #8FD16A; }
 #screen .row { font-size: 27px; }
 #screen .err { color: #FF3FA4; }
 #screen .glitch { font-size: 25px; color: #FF3FA4; margin-top: 14px; }
+#screen .glitch.more { margin-top: 0; }
 #screen .glitched { position: relative; display: inline-block; }
 #screen .glitched .echo { position: absolute; left: -2px; top: 1px; color: #33E1FF; }
 #screen .glitched .name { position: relative; color: #FF3FA4; }
@@ -19,21 +21,30 @@
 #screen .score { font-size: 30px; color: #FFF6DD; margin-top: 16px; }
 #screen .gap { margin-bottom: 16px; }
 #cursor { font-family: 'VT323', monospace; font-size: 27px; color: #A0F159; animation: blink 0.9s steps(1) infinite; }
-.bezel { position: absolute; left: 0; top: 436px; width: 440px; display: flex; justify-content: center; }
-#action { font-size: 40px; min-width: 220px; }
-#action.new { font-size: 38px; min-width: 260px; }
-#actions .button { font-size: 26px; }
-#footer { position: absolute; left: 0; top: 566px; width: 440px; text-align: center; font-weight: 800; font-size: 16px; color: #D8F0E4; }
+.keys { position: absolute; left: 0; top: 458px; width: 440px; display: flex; justify-content: center; gap: 14px; }
+.key { position: relative; width: 176px; height: 84px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.key.wide { width: 300px; }
+.key::before { content: ''; position: absolute; left: 0; top: 12px; width: 100%; height: 72px; box-sizing: border-box; border: 6px solid #1A1423; border-radius: 18px; background: var(--side); }
+.key .cap { position: absolute; left: 0; top: 0; width: 100%; height: 72px; box-sizing: border-box; border: 6px solid #1A1423; border-radius: 18px; background: var(--top); box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.35), inset 0 -5px 0 rgba(0, 0, 0, 0.08); display: flex; align-items: center; justify-content: center; transition: transform 60ms ease-out; }
+.key.down .cap { transform: translateY(8px); }
+.key .legend { position: absolute; left: 12px; top: 5px; font-family: 'VT323', monospace; font-size: 17px; color: #1A1423; opacity: 0.7; }
+.key .label { font-family: 'Lilita One', sans-serif; font-size: 30px; color: #1A1423; padding-top: 4px; }
+.key.wide .label { font-size: 38px; }
+.key.green { --top: #A0F159; --side: #6FB82E; }
+.key.cream { --top: #FFF6DD; --side: #CFC3A6; }
+#footer { position: absolute; left: 0; top: 570px; width: 440px; text-align: center; font-weight: 800; font-size: 16px; color: #D8F0E4; }
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes type { from { max-width: 0; } to { max-width: 100%; } }
 @keyframes pop { from { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } to { transform: scale(1); opacity: 1; } }
 @keyframes pulse { 50% { transform: scale(1.06); } }
 .booting #screen .line { max-width: 0; animation: type 0.26s steps(18, end) forwards; }
-.booting #action, .booting #actions, .booting #footer { opacity: 0; animation: pop 0.35s ease-out forwards; }
-.booted #action { opacity: 1; animation: pulse 1.2s ease-in-out 2; }
+.booting .key, .booting #footer { opacity: 0; animation: pop 0.35s ease-out forwards; }
+.booted .key { opacity: 1; animation: none; }
+.booted #action .cap { animation: pulse 1.2s ease-in-out 2; }
 @media (prefers-reduced-motion: reduce) {
-  .booting #screen .line, .booting #action, .booting #actions, .booting #footer { animation: none; max-width: none; opacity: 1; }
-  .booted #action { animation: none; }
+  .booting #screen .line, .booting .key, .booting #footer { animation: none; max-width: none; opacity: 1; }
+  .booted #action .cap { animation: none; }
+  .key .cap { transition: none; }
   .booting #glitch { animation: none; opacity: 1; }
   #cursor { animation: none; }
 }

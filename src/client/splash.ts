@@ -18,18 +18,56 @@ const LINE_MILLIS = 230
 const card = byId('card')
 const log = byId('log')
 const action = byId('action')
-const actions = byId('actions')
+const actionLabel = byId('action-label')
+const results = byId('results')
 const footer = byId('footer')
 
 fitStage(card, 440, 600)
 drawBackdrop(byId('backdrop'))
 let todayPost: string | null = null
-for (const button of [action, byId('results')]) {
-  button.addEventListener('click', event => {
-    if (todayPost) navigateToPost(todayPost as T3)
-    else requestExpandedMode(event, 'game')
-  })
+let audio: AudioContext | null = null
+
+function keyClick(): void {
+  audio ??= new AudioContext()
+  const tone = audio.createOscillator()
+  const gain = audio.createGain()
+  const now = audio.currentTime
+  tone.type = 'square'
+  tone.frequency.setValueAtTime(1800, now)
+  tone.frequency.exponentialRampToValueAtTime(600, now + 0.03)
+  gain.gain.setValueAtTime(0.06, now)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05)
+  tone.connect(gain).connect(audio.destination)
+  tone.start(now)
+  tone.stop(now + 0.06)
 }
+
+function open(event: MouseEvent | KeyboardEvent): void {
+  if (todayPost) navigateToPost(todayPost as T3)
+  else requestExpandedMode(event as MouseEvent, 'game')
+}
+
+for (const key of [action, results]) {
+  key.addEventListener('pointerdown', () => {
+    key.classList.add('down')
+    keyClick()
+  })
+  for (const up of ['pointerup', 'pointerleave', 'pointercancel']) {
+    key.addEventListener(up, () => key.classList.remove('down'))
+  }
+  key.addEventListener('click', open)
+}
+
+const shortcuts: Record<string, HTMLElement> = {Enter: action, Tab: results}
+addEventListener('keydown', event => {
+  const key = shortcuts[event.key]
+  if (!key || key.classList.contains('hidden') || event.repeat) return
+  event.preventDefault()
+  key.classList.add('down')
+  keyClick()
+  setTimeout(() => key.classList.remove('down'), 120)
+  open(event)
+})
 
 function drawBackdrop(svg: Element): void {
   const arrow = 'M0 0 L0 64 L16 49 L28 75 L40 70 L28 44 L50 44 Z'
@@ -56,15 +94,15 @@ function drawBackdrop(svg: Element): void {
     })
     .join('')
   svg.innerHTML = `<rect width="440" height="600" fill="#1F7A5C"/>${arrows}${pixels}
-<rect x="170" y="506" width="100" height="40" fill="#E9DFC7" stroke="#1A1423" stroke-width="7"/>
-<rect x="120" y="540" width="200" height="22" rx="10" fill="#E9DFC7" stroke="#1A1423" stroke-width="7"/>
-<rect x="16" y="20" width="408" height="492" rx="34" fill="#1A1423"/>
-<rect x="14" y="14" width="408" height="492" rx="34" fill="#E9DFC7" stroke="#1A1423" stroke-width="8"/>
-<rect x="34" y="34" width="368" height="404" rx="18" fill="#141019" stroke="#1A1423" stroke-width="6"/>
-<rect x="36" y="38" width="364" height="398" fill="url(#scan)"/>
+<rect x="185" y="400" width="70" height="60" fill="#E9DFC7" stroke="#1A1423" stroke-width="7"/>
+<rect x="38" y="20" width="368" height="392" rx="30" fill="#1A1423"/>
+<rect x="34" y="12" width="372" height="392" rx="30" fill="#E9DFC7" stroke="#1A1423" stroke-width="8"/>
+<rect x="52" y="30" width="336" height="340" rx="16" fill="#141019" stroke="#1A1423" stroke-width="6"/>
+<rect x="54" y="34" width="332" height="334" fill="url(#scan)"/>
 <defs><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect y="2" width="4" height="1.5" fill="#FFFFFF" opacity="0.035"/></pattern></defs>
-<circle cx="390" cy="470" r="9" fill="#A0F159" stroke="#1A1423" stroke-width="4"/>
-<rect x="44" y="462" width="60" height="14" rx="7" fill="#CFC3A6" stroke="#1A1423" stroke-width="4"/>`
+<circle cx="372" cy="387" r="7" fill="#A0F159" stroke="#1A1423" stroke-width="4"/>
+<rect x="20" y="452" width="406" height="112" rx="22" fill="#1A1423"/>
+<rect x="16" y="446" width="408" height="110" rx="22" fill="#CFC3A6" stroke="#1A1423" stroke-width="7"/>`
 }
 
 const districtKeys = [
@@ -100,8 +138,17 @@ function meter(percent: number): HTMLElement {
   return line
 }
 
-function glitchLine(text: string): HTMLElement {
-  return element('div', 'line glitch', `glitch: ${text}_`)
+const GLITCH_LINE_CHARS = 25
+
+function glitchLines(text: string): HTMLElement[] {
+  const full = `glitch: ${text}_`
+  const cut = full.lastIndexOf(' ', GLITCH_LINE_CHARS)
+  if (full.length <= GLITCH_LINE_CHARS || cut < 0)
+    return [element('div', 'line glitch', full)]
+  return [
+    element('div', 'line glitch', full.slice(0, cut)),
+    element('div', 'line glitch more', full.slice(cut + 1)),
+  ]
 }
 
 const twistLines: Record<string, string> = {
@@ -136,7 +183,10 @@ function lines(today: Today): HTMLElement[] {
   const stamp = element(
     'div',
     'line head gap',
-    `${fullWeekday}: ${today.difficulty} · ${month} ${date}`.toUpperCase(),
+    `${weekday} ${month} ${date} `.toUpperCase(),
+  )
+  stamp.append(
+    element('span', 'tag', `${fullWeekday}: ${today.difficulty}`.toUpperCase()),
   )
   const players = element(
     'div',
@@ -151,11 +201,7 @@ function lines(today: Today): HTMLElement[] {
   if (today.you.played && points) {
     return [
       head,
-      element(
-        'div',
-        'line head gap',
-        `${weekday} ${month} ${date} · YOUR RUN`.toUpperCase(),
-      ),
+      stamp,
       ...districts.map((name, index) => {
         const scored = points[index] ?? 0
         return element(
@@ -170,7 +216,7 @@ function lines(today: Today): HTMLElement[] {
         `SCORE ${number(today.you.score ?? 0)}   RANK #${today.you.rank ?? '-'}`,
       ),
       ...(today.breaks.length > 0
-        ? [glitchLine(afterLine(today.repair.percent))]
+        ? glitchLines(afterLine(today.repair.percent))
         : []),
       ...repair,
     ]
@@ -181,12 +227,12 @@ function lines(today: Today): HTMLElement[] {
       stamp,
       ...[
         'new user detected',
-        '5 tiny jobs inside a computer',
+        '5 tiny jobs, faster each one',
         'about 1 minute',
         "tap. swipe. don't panic.",
       ].map(text => element('div', 'line row', `> ${text}`)),
       ...brokenRows,
-      ...(brokenRows.length > 0 ? [glitchLine('hi new person')] : []),
+      ...(brokenRows.length > 0 ? glitchLines('hi new person') : []),
       players,
     ]
   }
@@ -198,7 +244,7 @@ function lines(today: Today): HTMLElement[] {
         ? brokenRow(name)
         : element('div', 'line row', row(name, 'OK')),
     ),
-    ...(today.breaks.length > 0 ? [glitchLine(beforeLine(today))] : []),
+    ...(today.breaks.length > 0 ? glitchLines(beforeLine(today)) : []),
     ...repair,
     players,
   ]
@@ -208,7 +254,7 @@ function showEnded(today: Today): HTMLElement[] {
   const {weekday, month, date} = dayName(today.day)
   todayPost = today.todayPost
   action.classList.toggle('hidden', todayPost === null)
-  action.textContent = "Today's boot"
+  actionLabel.textContent = "Today's boot"
   footer.textContent = today.top
     ? `best: u/${today.top.name} · ${number(today.top.score)}`
     : ''
@@ -229,7 +275,7 @@ function showEnded(today: Today): HTMLElement[] {
 }
 
 const glitchSvg = `<svg id="glitch" width="440" height="600" viewBox="0 0 440 600" aria-hidden="true">
-<g transform="translate(392 330) rotate(12) scale(0.3333) translate(-124 -304)">
+<g transform="translate(398 300) rotate(12) scale(0.2899) translate(-124 -304)">
 <path d="M40 270 L30 140 L60 160 L72 70 L102 110 L130 28 L152 100 L192 60 L198 150 L232 128 L222 270 Z" fill="#33E1FF" transform="translate(-14 6)"/>
 <path d="M40 270 L30 140 L60 160 L72 70 L102 110 L130 28 L152 100 L192 60 L198 150 L232 128 L222 270 Z" fill="#FF3FA4" stroke="#1A1423" stroke-width="10" stroke-linejoin="round"/>
 <rect x="70" y="276" width="18" height="18" fill="#FF3FA4" stroke="#1A1423" stroke-width="5"/>
@@ -257,13 +303,12 @@ function show(today: Today): void {
   if (today.ended) {
     action.style.animationDelay = settle
   } else if (today.you.played) {
-    actions.classList.remove('hidden')
-    actions.style.animationDelay = settle
+    results.classList.remove('hidden')
+    results.style.animationDelay = settle
     footer.textContent = `${today.you.streak > 0 ? `streak ${today.you.streak} · ` : ''}next boot in ${untilNextBoot()}`
   } else {
     action.classList.remove('hidden')
-    action.classList.toggle('new', today.you.fresh)
-    action.textContent = today.you.fresh ? 'Boot me up' : 'Fix it!'
+    actionLabel.textContent = today.you.fresh ? 'Boot me up' : 'Fix it!'
     action.style.animationDelay = settle
     footer.textContent = today.you.fresh
       ? today.yesterday
