@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
-build=../../kompyouter-daily/app/webApp/build/dist/wasmJs/productionExecutable
 cd "$(dirname "$0")/.."
+build="$(pwd)/../../kompyouter-daily/app/webApp/build/dist/wasmJs/productionExecutable"
 rm -f public/game/*.wasm public/game/*.wasm.gz public/game/webApp.js
 cp "$build"/webApp.js public/game/
 for wasm in "$build"/*.wasm; do gzip -9 -c "$wasm" > "public/game/$(basename "$wasm").gz"; done
@@ -15,7 +15,8 @@ cd public/game
   for file in *.wasm.gz webApp.js; do
     [ $first = 1 ] || printf ','
     first=0
-    printf '{"path":"game/%s","size":%s}' "$file" "$(wc -c < "$file" | tr -d ' ')"
+    plain="$build/${file%.gz}"
+    printf '{"path":"game/%s","size":%s,"plain":%s}' "$file" "$(wc -c < "$file" | tr -d ' ')" "$(wc -c < "$plain" | tr -d ' ')"
   done
   printf ']\n'
 } > files.json

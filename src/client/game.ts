@@ -30,17 +30,19 @@ for (const stage of document.querySelectorAll<HTMLElement>('.stage'))
 
 const todayLoad = loadToday()
 
-type GameFile = {path: string; size: number}
-type Loading = {kompyouterLoaded: number}
+type GameFile = {path: string; size: number; plain: number}
+type Loading = {kompyouterLoaded: number; kompyouterGzip: boolean}
 
 async function showProgress(): Promise<void> {
   const files: GameFile[] = await (await fetch('files.json')).json()
-  const total = files
-    .filter(file => file.path.endsWith('.gz'))
-    .reduce((sum, file) => sum + file.size, 0)
+  const wasm = files.filter(file => file.path.endsWith('.gz'))
+  const packed = wasm.reduce((sum, file) => sum + file.size, 0)
+  const plain = wasm.reduce((sum, file) => sum + file.plain, 0)
   const bar = byId('progress')
   const step = (): void => {
-    const loaded = (window as unknown as Loading).kompyouterLoaded
+    const loading = window as unknown as Loading
+    const loaded = loading.kompyouterLoaded
+    const total = loading.kompyouterGzip ? packed : plain
     bar.style.width = `${Math.max(4, Math.min(100, (loaded * 100) / total))}%`
     if (!byId('loading').classList.contains('hidden'))
       requestAnimationFrame(step)
