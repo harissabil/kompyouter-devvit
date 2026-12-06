@@ -74,6 +74,7 @@ export async function postToday(): Promise<{
   if (yesterday) await (await reddit.getPostById(yesterday)).unsticky()
   await post.sticky(1)
   await pinPrompt(day, post.id)
+  console.log(`[post] day=${day} id=${post.id} at=${new Date().toISOString()}`)
   return {id: post.id, url: post.url, created: true}
 }
 
