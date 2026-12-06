@@ -78,7 +78,14 @@ export async function addRepair(
 }
 
 const testGameKey = 'test:game'
-const testGames = ['PixelMix', 'GateKeeper', 'ClockTick']
+const testGames = [
+  'PixelMix',
+  'GateKeeper',
+  'ClockTick',
+  'Interrupt',
+  'CoreJuggle',
+  'Untangle',
+]
 
 export async function testGame(): Promise<string | null> {
   const index = await redis.get(testGameKey)
