@@ -85,6 +85,12 @@ const testGames = [
   'Interrupt',
   'CoreJuggle',
   'Untangle',
+  'PacketRush',
+  'LostPacket',
+  'NameLookup',
+  'Sweep',
+  'CacheCatch',
+  'Defrag',
 ]
 
 export async function testGame(): Promise<string | null> {
