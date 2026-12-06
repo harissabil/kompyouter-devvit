@@ -6,6 +6,7 @@ rm -f public/game/*.wasm public/game/*.wasm.gz public/game/webApp*.js
 script="webApp.$(md5sum "$build"/webApp.js | cut -c1-12).js"
 cp "$build"/webApp.js "public/game/$script"
 sed -i "s#src=\"webApp[^\"]*\.js\"#src=\"$script\"#" public/game/index.html
+sed 's#<script src="flag.js"></script>#<script>window.kompyouterOpen = "bugs"</script>&#' public/game/index.html > public/game/bugs.html
 for wasm in "$build"/*.wasm; do gzip -9 -c "$wasm" > "public/game/$(basename "$wasm").gz"; done
 rm -rf public/game/composeResources
 cp -r "$build"/composeResources public/game/

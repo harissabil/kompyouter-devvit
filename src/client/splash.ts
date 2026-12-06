@@ -20,6 +20,7 @@ const log = byId('log')
 const action = byId('action')
 const actionLabel = byId('action-label')
 const results = byId('results')
+const vote = byId('vote')
 const footer = byId('footer')
 
 fitStage(card, 440, 600)
@@ -42,12 +43,12 @@ function keyClick(): void {
   tone.stop(now + 0.06)
 }
 
-function open(event: MouseEvent | KeyboardEvent): void {
+function open(event: MouseEvent | KeyboardEvent, key: HTMLElement): void {
   if (todayPost) navigateToPost(todayPost as T3)
-  else requestExpandedMode(event as MouseEvent, 'game')
+  else requestExpandedMode(event as MouseEvent, key === vote ? 'bugs' : 'game')
 }
 
-for (const key of [action, results]) {
+for (const key of [action, results, vote]) {
   key.addEventListener('pointerdown', () => {
     key.classList.add('down')
     keyClick()
@@ -55,10 +56,14 @@ for (const key of [action, results]) {
   for (const up of ['pointerup', 'pointerleave', 'pointercancel']) {
     key.addEventListener(up, () => key.classList.remove('down'))
   }
-  key.addEventListener('click', open)
+  key.addEventListener('click', event => open(event, key))
 }
 
-const shortcuts: Record<string, HTMLElement> = {Enter: action, Tab: results}
+const shortcuts: Record<string, HTMLElement> = {
+  Enter: action,
+  Tab: results,
+  ' ': vote,
+}
 addEventListener('keydown', event => {
   const key = shortcuts[event.key]
   if (!key || key.classList.contains('hidden') || event.repeat) return
@@ -66,7 +71,7 @@ addEventListener('keydown', event => {
   key.classList.add('down')
   keyClick()
   setTimeout(() => key.classList.remove('down'), 120)
-  open(event)
+  open(event, key)
 })
 
 function drawBackdrop(svg: Element): void {
@@ -170,6 +175,14 @@ function afterLine(percent: number): string {
   return 'barely a scratch'
 }
 
+function bugLine(today: Today): HTMLElement[] {
+  if (today.bonus)
+    return [element('div', 'line bug', `> bonus bug by u/${today.bonus.name}`)]
+  if (today.bugs.candidates.length > 0)
+    return [element('div', 'line bug', '> new bugs up for a vote')]
+  return []
+}
+
 function lines(today: Today): HTMLElement[] {
   const {weekday, fullWeekday, month, date} = dayName(today.day)
   const broken = new Set(
@@ -221,6 +234,7 @@ function lines(today: Today): HTMLElement[] {
         ? glitchLines(afterLine(today.repair.percent))
         : []),
       ...repair,
+      ...bugLine(today),
     ]
   }
   if (today.you.fresh) {
@@ -249,6 +263,7 @@ function lines(today: Today): HTMLElement[] {
     ...(today.breaks.length > 0 ? glitchLines(beforeLine(today)) : []),
     ...repair,
     players,
+    ...bugLine(today),
   ]
 }
 
@@ -307,6 +322,8 @@ function show(today: Today): void {
   } else if (today.you.played) {
     results.classList.remove('hidden')
     results.style.animationDelay = settle
+    vote.classList.remove('hidden')
+    vote.style.animationDelay = settle
     footer.textContent = `${today.you.streak > 0 ? `streak ${today.you.streak} · ` : ''}next boot in ${untilNextBoot()}`
   } else {
     action.classList.remove('hidden')

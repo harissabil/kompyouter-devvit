@@ -12,6 +12,9 @@
       "game": {
         "entry": "game/index.html"
       },
+      "bugs": {
+        "entry": "game/bugs.html"
+      },
       "_direct_launch": {
         "entry": "game/index.html"
       }

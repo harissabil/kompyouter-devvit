@@ -55,3 +55,32 @@
 .card .tile-number { width: 50px; height: 50px; border-radius: 25px; font-size: 28px; }
 .card .card-title { align-self: stretch; background: #FFF6DD; border-radius: 6px; padding: 1px 5px; font-weight: 800; font-size: 12px; line-height: 1.1; }
 .card.missing { background: transparent; border: 4px dashed rgba(255, 246, 221, 0.45); box-shadow: none; justify-content: center; font-family: 'Lilita One', sans-serif; font-size: 34px; color: rgba(255, 246, 221, 0.45); }
+.row .button.hot { background: #FF3FA4; color: #FFF6DD; }
+.bonus { width: 380px; margin-top: 18px; display: flex; align-items: center; gap: 12px; background: #1A1423; border-radius: 18px; padding: 12px 14px; }
+.bonus-text { flex: 1; }
+.bonus-by { font-family: 'Lilita One', sans-serif; font-size: 20px; overflow-wrap: anywhere; color: #FFF6DD; }
+.bonus-found { font-weight: 800; font-size: 15px; color: #D8F0E4; }
+.bonus .button { font-size: 22px; padding: 6px 14px 2px; border-width: 5px; box-shadow: 0 6px 0 #0B0910; }
+.candidates { width: 392px; display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.candidate { display: flex; align-items: stretch; background: #FFF6DD; border: 5px solid #1A1423; border-radius: 16px; box-shadow: 0 6px 0 #1A1423; overflow: hidden; }
+.candidate.mine { background: #FFE3D6; }
+.candidate .code { flex: 1; margin: 0; border: none; border-radius: 0; box-shadow: none; }
+.planter { font-weight: 800; font-size: 14px; color: #A9A3B5; margin-bottom: 2px; }
+.vote { flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-left: 5px solid #1A1423; cursor: pointer; user-select: none; }
+.vote .arrow { width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-bottom: 18px solid #878A8C; }
+.vote .count { font-family: 'Lilita One', sans-serif; font-size: 20px; }
+.vote.on { background: #FF4500; color: #FFF6DD; }
+.vote.on .arrow { border-bottom-color: #FFF6DD; }
+.vote.locked { cursor: default; }
+.code { width: 392px; margin-top: 14px; background: #241D30; border: 5px solid #1A1423; border-radius: 16px; box-shadow: 0 6px 0 #1A1423; padding: 10px 12px; font-family: 'VT323', monospace; font-size: 26px; line-height: 1.25; color: #FFF6DD; white-space: pre; }
+.candidate .code { font-size: 22px; padding: 8px 10px; }
+.chip { display: inline-block; min-width: 22px; text-align: center; background: #FFF6DD; color: #1A1423; border: 3px solid #1A1423; border-radius: 8px; padding: 0 4px; margin: 1px 2px; line-height: 1.05; }
+.chip.tap { cursor: pointer; box-shadow: 0 3px 0 #A0F159; }
+.chip.picked { background: #A0F159; }
+.chip.bug { background: #FF3FA4; color: #FFF6DD; }
+.was { font-size: 0.9em; color: #CFC8DC; text-decoration: line-through; text-decoration-thickness: 2px; margin: 0 4px 0 3px; }
+#plant-code { font-size: 34px; margin-top: 22px; }
+.pieces { margin-top: 14px; display: flex; gap: 12px; min-height: 52px; }
+.pieces .button { font-family: 'VT323', monospace; font-size: 38px; padding: 2px 16px; border-width: 5px; box-shadow: 0 6px 0 #1A1423; }
+.pieces .button.picked { background: #FF3FA4; color: #FFF6DD; }
+.plant-button { margin-top: 16px; font-size: 26px; padding: 6px 18px 2px; border-width: 5px; box-shadow: 0 6px 0 #1A1423; }

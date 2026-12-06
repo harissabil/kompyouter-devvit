@@ -6,20 +6,21 @@
 #screen .head { font-size: 22px; color: #8FD16A; }
 #screen .row { font-size: 27px; }
 #screen .err { color: #FF3FA4; }
-#screen .glitch { font-size: 25px; color: #FF3FA4; margin-top: 14px; }
+#screen .glitch { font-size: 25px; color: #FF3FA4; margin-top: 8px; }
 #screen .glitch.more { margin-top: 0; }
 #screen .glitched { position: relative; display: inline-block; }
 #screen .glitched .echo { position: absolute; left: -2px; top: 1px; color: #33E1FF; }
 #screen .glitched .name { position: relative; color: #FF3FA4; }
-#screen .meter { font-size: 24px; margin-top: 14px; display: flex; align-items: center; }
+#screen .meter { font-size: 24px; margin-top: 8px; display: flex; align-items: center; }
 #screen .blocks { display: inline-flex; gap: 3px; margin: 0 6px; }
 #screen .block { display: inline-block; width: 15px; height: 20px; background: #2C3A24; }
 #screen .block.on { background: #A0F159; }
 #glitch { position: absolute; left: 0; top: 0; pointer-events: none; }
 .booting #glitch { opacity: 0; animation: pop 0.35s ease-out forwards; }
+#screen .bug { font-size: 22px; color: #FFD23F; margin-top: 2px; }
 #screen .players { font-size: 22px; color: #8FD16A; margin-top: 6px; }
-#screen .score { font-size: 30px; color: #FFF6DD; margin-top: 16px; }
-#screen .gap { margin-bottom: 16px; }
+#screen .score { font-size: 30px; color: #FFF6DD; margin-top: 8px; }
+#screen .gap { margin-bottom: 10px; }
 #cursor { font-family: 'VT323', monospace; font-size: 27px; color: #A0F159; animation: blink 0.9s steps(1) infinite; }
 .keys { position: absolute; left: 0; top: 458px; width: 440px; display: flex; justify-content: center; gap: 14px; }
 .key { position: relative; width: 176px; height: 84px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }

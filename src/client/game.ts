@@ -21,11 +21,15 @@ import {
   resourceTimings,
   untilNextBoot,
 } from './common.ts'
+import {bonusFinished, bonusLabel, setCommunity, showBugs} from './community.ts'
 
 type Kompyouter = {
-  kompyouterGameReady: (games: string, cards: string) => void
+  kompyouterGameReady: (games: string, cards: string, bugs: string) => void
   kompyouterRunFinished: (request: string) => void
+  kompyouterBonusFinished: (won: boolean) => void
   kompyouterStart?: () => void
+  kompyouterBonus?: () => void
+  kompyouterOpen?: string
 }
 
 const page = window as unknown as Window & Kompyouter
@@ -65,7 +69,7 @@ async function showProgress(): Promise<void> {
 void showProgress()
 
 function showOnly(id: string | null): void {
-  for (const name of ['loading', 'result', 'board', 'cards'])
+  for (const name of ['loading', 'result', 'board', 'cards', 'bugs', 'plant'])
     byId(name).classList.toggle('hidden', name !== id)
 }
 
@@ -112,6 +116,10 @@ function showResult(today: Today, result: RunRsp): void {
   showRepair(today, result.repair, result.added)
   owned = result.cards
   showLearned(result.newCard)
+  const bonus = bonusLabel()
+  const openBugs = byId('open-bugs')
+  openBugs.textContent = bonus ?? 'Bugs'
+  openBugs.classList.toggle('hot', bonus !== null)
   byId('next-boot').textContent = `Next boot in ${untilNextBoot()}`
   showOnly('result')
 }
@@ -214,13 +222,18 @@ function showBoard(tab: 'today' | 'streaks'): void {
   )
 }
 
-page.kompyouterGameReady = async (gameNames: string, cardsJson: string) => {
+page.kompyouterGameReady = async (
+  gameNames: string,
+  cardsJson: string,
+  bugsJson: string,
+) => {
   cards = JSON.parse(cardsJson)
   report(
     `ready ${Math.round(performance.now())}ms ${pageTimings()} ${resourceTimings()}`,
   )
   games = JSON.parse(gameNames)
   const today = await todayLoad
+  setCommunity(bugsJson, today.day, today, showOnly)
   const points = today.you.points
   if (today.you.played && points) {
     showResult(today, {
@@ -237,6 +250,7 @@ page.kompyouterGameReady = async (gameNames: string, cardsJson: string) => {
       cards: today.you.cards,
       newCard: false,
     })
+    if (page.kompyouterOpen === 'bugs') showBugs()
   } else {
     start()
   }
@@ -252,7 +266,17 @@ page.kompyouterRunFinished = async (request: string) => {
   showResult(today, run)
 }
 
+page.kompyouterBonusFinished = (won: boolean) => {
+  void bonusFinished(won)
+}
+
 byId('practice').addEventListener('click', start)
+byId('open-bugs').addEventListener('click', showBugs)
+byId('close-bugs').addEventListener('click', () => showOnly('result'))
+byId('play-bonus').addEventListener('click', () => {
+  showOnly(null)
+  page.kompyouterBonus?.()
+})
 byId('comment').addEventListener('click', async () => {
   const button = byId('comment')
   if (button.classList.contains('done')) return
