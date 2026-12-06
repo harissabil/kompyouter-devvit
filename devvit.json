@@ -45,6 +45,13 @@
         "endpoint": "/internal/on/menu/test-twist"
       },
       {
+        "label": "Test a bonus bug",
+        "description": "Test only: set today's bonus bug and three bugs to vote on.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/on/menu/test-bonus"
+      },
+      {
         "label": "Test a game",
         "description": "Test only: force one game into today's run.",
         "location": "subreddit",

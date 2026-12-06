@@ -164,6 +164,7 @@ const twistLines: Record<string, string> = {
 }
 
 function beforeLine(today: Today): string {
+  if (today.difficulty === 'Glitch Day') return "glitch day. everything's mine"
   if (today.breaks.length === 2) return 'broke two this time. greedy? yes'
   return twistLines[today.breaks[0]?.twist ?? ''] ?? ''
 }

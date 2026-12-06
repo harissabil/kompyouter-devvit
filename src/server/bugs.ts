@@ -156,3 +156,33 @@ export async function foundBug(day: number, won: unknown): Promise<FoundRsp> {
   }
   return {bonus: await bonusOf(day)}
 }
+
+const testPlants: BugPlant[] = [
+  {program: 4, chip: 2, piece: 1},
+  {program: 1, chip: 2, piece: 0},
+  {program: 3, chip: 4, piece: 2},
+  {program: 5, chip: 4, piece: 1},
+]
+
+export async function seedTestBugs(day: number): Promise<string> {
+  const userId = context.userId
+  const name = context.username
+  if (!userId || !name) return 'Log in to test a bonus bug.'
+  const ids = testPlants.map((_, index) => `test:${index}`)
+  await redis.hSet(
+    plantsKey,
+    Object.fromEntries(
+      testPlants.map((plant, index) => [
+        ids[index],
+        JSON.stringify({userId, name, plant, day: day - 1}),
+      ]),
+    ),
+  )
+  const [bonusId = '', ...candidates] = ids
+  await redis.set(bonusKey(day), bonusId)
+  await redis.hSet(ranKey, {[bonusId]: `${day}`})
+  await redis.set(candidatesKey(day), JSON.stringify(candidates))
+  for (const key of [votesKey, votersKey, foundKey, bonusPlayersKey])
+    await redis.del(key(day))
+  return 'Test bonus bug set, with three test bugs up for a vote.'
+}

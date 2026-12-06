@@ -106,6 +106,7 @@ export const Endpoint = {
   OnMenuResetRun: 'internal/on/menu/reset-run',
   OnMenuTestTwist: 'internal/on/menu/test-twist',
   OnMenuTestGame: 'internal/on/menu/test-game',
+  OnMenuTestBonus: 'internal/on/menu/test-bonus',
   DailyPostTask: 'internal/scheduler/daily-post',
 } as const
 
@@ -123,6 +124,7 @@ export const EndpointMethod = {
   [Endpoint.OnMenuResetRun]: 'POST',
   [Endpoint.OnMenuTestTwist]: 'POST',
   [Endpoint.OnMenuTestGame]: 'POST',
+  [Endpoint.OnMenuTestBonus]: 'POST',
   [Endpoint.DailyPostTask]: 'POST',
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}
 

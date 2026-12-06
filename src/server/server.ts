@@ -18,7 +18,7 @@ import {
   type Today,
   type VoteRsp,
 } from '../shared/api.ts'
-import {foundBug, plantBug, voteBug} from './bugs.ts'
+import {foundBug, plantBug, seedTestBugs, voteBug} from './bugs.ts'
 import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, resetRun, submitRun, today} from './daily.ts'
@@ -100,6 +100,14 @@ async function route(
         break
       case Endpoint.OnMenuTestGame:
         rsp = {showToast: {text: await cycleTestGame(), appearance: 'success'}}
+        break
+      case Endpoint.OnMenuTestBonus:
+        rsp = {
+          showToast: {
+            text: await seedTestBugs(utcDay()),
+            appearance: 'success',
+          },
+        }
         break
       case Endpoint.OnMenuTestTwist:
         rsp = {

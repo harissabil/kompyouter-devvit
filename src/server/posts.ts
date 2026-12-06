@@ -33,12 +33,12 @@ const postKey = (day: number): string => `day:${day}:post`
 export function postTitle(day: number, number: number): string {
   const date = new Date(day * 86_400_000)
   const stamp = `${weekdays[date.getUTCDay()]}, ${months[date.getUTCMonth()]} ${date.getUTCDate()}`
+  if (difficultyOf(day) === glitchDay)
+    return `Daily Boot #${number} · ${glitchDay.name}`
   const featured = featuredOf(day)
   const theme = featured
     ? `District Day: ${districtNames[featured]}`
-    : difficultyOf(day) === glitchDay
-      ? glitchDay.name
-      : `Glitch broke ${brokenNames(breaksOf(day))}`
+    : `Glitch broke ${brokenNames(breaksOf(day))}`
   return `Daily Boot #${number} · ${stamp} · ${theme}`
 }
 

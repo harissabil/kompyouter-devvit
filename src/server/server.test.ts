@@ -64,6 +64,13 @@ before(async () => {
       if (!(options?.nx && strings.has(key))) strings.set(key, value)
       return 'OK'
     },
+    del: async (...keys: string[]) => {
+      for (const key of keys) {
+        strings.delete(key)
+        hashes.delete(key)
+        sorted.delete(key)
+      }
+    },
     hGetAll: async (key: string) => Object.fromEntries(hash(key)),
     hGet: async (key: string, field: string) => hash(key).get(field),
     hSet: async (key: string, values: Record<string, string>) => {
@@ -499,7 +506,7 @@ test('Friday is Glitch Day: every district with a fair twist breaks and the titl
     breaksOf(friday).map(item => item.district),
     ['SiliconStreet', 'OsDiner', 'NetworkDocks', 'MemoryLane'],
   )
-  assert.equal(postTitle(friday, 6), 'Daily Boot #6 · Fri, Dec 11 · Glitch Day')
+  assert.equal(postTitle(friday, 6), 'Daily Boot #6 · Glitch Day')
   assert.match(postTitle(friday - 1, 5), /· Glitch broke \S/)
   for (const day of [
     friday - 5,
@@ -533,4 +540,20 @@ test('Wednesday is District Day: five games from one district, rotating weekly, 
   )
   assert.equal((await repairOf(wednesday)).goal, REPAIR_GOAL * 5)
   assert.equal((await repairOf(wednesday - 1)).goal, REPAIR_GOAL)
+})
+
+test('the test menu sets a bonus bug and three bugs to vote on, credited to the moderator', async () => {
+  const toast = await post<{showToast: {text: string}}>(
+    Endpoint.OnMenuTestBonus,
+    {},
+  )
+  assert.match(toast.showToast.text, /Test bonus bug set/)
+  const today = await get<Today>(Endpoint.Today)
+  assert.equal(today.bonus?.name, 'ada')
+  assert.equal(today.bonus?.done, false)
+  assert.equal(today.bugs.candidates.length, 3)
+  assert.ok(today.bugs.candidates.every(candidate => candidate.name === 'ada'))
+  await post<FoundRsp>(Endpoint.Found, {won: true})
+  await post(Endpoint.OnMenuTestBonus, {})
+  assert.equal((await get<Today>(Endpoint.Today)).bonus?.done, false)
 })
