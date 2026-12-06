@@ -22,7 +22,7 @@ import {foundBug, plantBug, seedTestBugs, voteBug} from './bugs.ts'
 import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, resetRun, submitRun, today} from './daily.ts'
-import {postToday} from './posts.ts'
+import {postLive, postToday} from './posts.ts'
 import {cycleTestBreak, cycleTestGame} from './repair.ts'
 
 type AnyRsp =
@@ -101,6 +101,19 @@ async function route(
       case Endpoint.OnMenuTestGame:
         rsp = {showToast: {text: await cycleTestGame(), appearance: 'success'}}
         break
+      case Endpoint.OnMenuLivePost: {
+        const live = await postLive()
+        rsp = {
+          showToast: {
+            text: live.created
+              ? 'The always-today Daily Boot is posted and pinned.'
+              : 'The always-today Daily Boot is already up.',
+            appearance: 'success',
+          },
+          navigateTo: live.url,
+        }
+        break
+      }
       case Endpoint.OnMenuTestBonus:
         rsp = {
           showToast: {

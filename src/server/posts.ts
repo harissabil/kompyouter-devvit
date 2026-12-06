@@ -29,6 +29,8 @@ const months = [
 ]
 
 const postKey = (day: number): string => `day:${day}:post`
+const livePostKey = 'live:post'
+const LIVE_TITLE = "Kompyouter Daily Boot: today's boot, every day"
 
 export function postTitle(day: number, number: number): string {
   const date = new Date(day * 86_400_000)
@@ -74,4 +76,18 @@ export async function postToday(): Promise<{
   await post.sticky(1)
   await pinPrompt(day, post.id)
   return {id: post.id, url: post.url, created: true}
+}
+
+export async function postLive(): Promise<{url: string; created: boolean}> {
+  const existing = (await redis.get(livePostKey)) as T3 | undefined
+  if (existing)
+    return {url: (await reddit.getPostById(existing)).url, created: false}
+  const post = await reddit.submitCustomPost({
+    subredditName: context.subredditName,
+    title: LIVE_TITLE,
+    postData: {live: true},
+  })
+  await redis.set(livePostKey, post.id)
+  await post.sticky(2)
+  return {url: post.url, created: true}
 }

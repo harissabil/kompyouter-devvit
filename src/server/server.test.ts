@@ -38,6 +38,7 @@ const sorted = new Map<string, Map<string, number>>()
 const original = {...redis}
 const originalReddit = {...reddit}
 const comments: {id: string; text: string; runAs?: string}[] = []
+const posts: {title: string; postData: unknown; stickied?: number}[] = []
 
 function hash(key: string): Map<string, string> {
   const found = hashes.get(key) ?? new Map<string, string>()
@@ -122,6 +123,21 @@ before(async () => {
       comments.push(options)
       return {id: `t1_${comments.length}`, distinguish: async () => {}}
     },
+    submitCustomPost: async (options: {title: string; postData: unknown}) => {
+      const post = {...options, stickied: undefined as number | undefined}
+      posts.push(post)
+      return {
+        id: `t3_post${posts.length}`,
+        url: `https://reddit.test/post${posts.length}`,
+        sticky: async (slot: number) => {
+          post.stickied = slot
+        },
+      }
+    },
+    getPostById: async (id: string) => ({
+      id,
+      url: `https://reddit.test/${id.slice(3)}`,
+    }),
   })
   server = createServer(async (req, rsp) => {
     await runWithContext(
@@ -149,6 +165,7 @@ after(async () => {
 
 beforeEach(() => {
   comments.length = 0
+  posts.length = 0
   strings.clear()
   hashes.clear()
   sorted.clear()
@@ -326,7 +343,7 @@ test('wins in the broken district fill the shared meter, and the app says thanks
     first.added,
     Math.round((broken.length * 100) / first.repair.goal),
   )
-  strings.set(`day:${utcDay()}:prompt`, 't1_prompt')
+  strings.set(`day:${utcDay()}:prompt:t3_123`, 't1_prompt')
   hashes
     .get(`day:${utcDay()}:repair`)
     ?.set('wins', `${REPAIR_GOAL * broken.length - 1}`)
@@ -556,4 +573,30 @@ test('the test menu sets a bonus bug and three bugs to vote on, credited to the 
   await post<FoundRsp>(Endpoint.Found, {won: true})
   await post(Endpoint.OnMenuTestBonus, {})
   assert.equal((await get<Today>(Endpoint.Today)).bonus?.done, false)
+})
+
+test('the always-today post is made once, pinned second, never ends, and collects its own score comments', async () => {
+  const first = await post<{navigateTo: string}>(Endpoint.OnMenuLivePost, {})
+  const again = await post<{navigateTo: string}>(Endpoint.OnMenuLivePost, {})
+  assert.equal(posts.length, 1)
+  assert.deepEqual(posts[0]?.postData, {live: true})
+  assert.equal(posts[0]?.stickied, 2)
+  assert.equal(first.navigateTo, 'https://reddit.test/post1')
+  assert.equal(again.navigateTo, 'https://reddit.test/post1')
+  player = {
+    userId: 't2_ada',
+    username: 'ada',
+    postId: 't3_post1',
+    postData: {live: true},
+  }
+  const today = await get<Today>(Endpoint.Today)
+  assert.equal(today.day, utcDay())
+  assert.equal(today.ended, false)
+  await run(true)
+  await post(Endpoint.Comment, {})
+  const prompt = comments.find(comment => comment.runAs === 'APP')
+  assert.equal(prompt?.id, 't3_post1')
+  assert.ok(
+    comments.some(comment => comment.runAs === 'USER' && comment.id === 't1_1'),
+  )
 })

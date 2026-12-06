@@ -31,6 +31,13 @@
         "forUserType": "moderator"
       },
       {
+        "label": "Post the always-today Daily Boot",
+        "description": "Creates one pinned post that always runs today's boot, for the demo link.",
+        "location": "subreddit",
+        "endpoint": "/internal/on/menu/live-post",
+        "forUserType": "moderator"
+      },
+      {
         "label": "Reset my Daily Boot run",
         "description": "Test only: forget today's run for you.",
         "location": "subreddit",

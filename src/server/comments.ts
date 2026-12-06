@@ -6,7 +6,8 @@ import {utcDay} from './calendar.ts'
 import {liveStreak, readUser} from './users.ts'
 
 const PROMPT = 'Post your Daily Boot score here.'
-const promptKey = (day: number): string => `day:${day}:prompt`
+const promptKey = (day: number, postId: T3): string =>
+  `day:${day}:prompt:${postId}`
 const commentsKey = (day: number): string => `day:${day}:comments`
 
 export async function hasCommented(
@@ -17,7 +18,7 @@ export async function hasCommented(
 }
 
 export async function pinPrompt(day: number, postId: T3): Promise<T1> {
-  const existing = await redis.get(promptKey(day))
+  const existing = await redis.get(promptKey(day, postId))
   if (existing) return existing as T1
   const prompt = await reddit.submitComment({
     id: postId,
@@ -25,7 +26,7 @@ export async function pinPrompt(day: number, postId: T3): Promise<T1> {
     runAs: 'APP',
   })
   await prompt.distinguish(true)
-  await redis.set(promptKey(day), prompt.id)
+  await redis.set(promptKey(day, postId), prompt.id)
   return prompt.id
 }
 
