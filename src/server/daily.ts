@@ -8,6 +8,7 @@ import type {
   Today,
 } from '../shared/api.ts'
 import {bootNumber} from './boots.ts'
+import {bonusOf, bugsOf} from './bugs.ts'
 import {difficultyOf, speedOf, utcDay} from './calendar.ts'
 import {hasCommented, pinPrompt} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
@@ -102,6 +103,8 @@ export async function today(): Promise<Today> {
     players,
     yesterday: await topOf(day - 1),
     wins: await wins(day),
+    bonus: ended ? null : await bonusOf(day),
+    bugs: await bugsOf(day),
     you: {
       fresh: user === null,
       played,

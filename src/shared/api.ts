@@ -17,6 +17,8 @@ export type Today = {
   players: number
   yesterday: {name: string; score: number} | null
   wins: number[]
+  bonus: Bonus | null
+  bugs: Bugs
   you: {
     fresh: boolean
     played: boolean
@@ -52,6 +54,33 @@ export type RunRsp = {
   wins: number[]
 }
 
+export type BugPlant = {program: number; chip: number; piece: number}
+
+export type Bonus = {
+  name: string
+  plant: BugPlant
+  found: number
+  played: number
+  done: boolean
+}
+
+export type Candidate = {
+  id: string
+  name: string
+  plant: BugPlant
+  votes: number
+}
+
+export type Bugs = {
+  candidates: Candidate[]
+  voted: string | null
+  planted: boolean
+}
+
+export type PlantRsp = {planted: boolean}
+export type VoteRsp = {bugs: Bugs}
+export type FoundRsp = {bonus: Bonus | null}
+
 export type BoardRow = {rank: number; name: string; value: number; you: boolean}
 
 export type Board = {
@@ -68,6 +97,9 @@ export const Endpoint = {
   Board: 'api/board',
   Log: 'api/log',
   Comment: 'api/comment',
+  Plant: 'api/bug/plant',
+  Vote: 'api/bug/vote',
+  Found: 'api/bug/found',
   OnAppInstall: 'internal/on/app/install',
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnMenuResetRun: 'internal/on/menu/reset-run',
@@ -82,6 +114,9 @@ export const EndpointMethod = {
   [Endpoint.Board]: 'GET',
   [Endpoint.Log]: 'POST',
   [Endpoint.Comment]: 'POST',
+  [Endpoint.Plant]: 'POST',
+  [Endpoint.Vote]: 'POST',
+  [Endpoint.Found]: 'POST',
   [Endpoint.OnAppInstall]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnMenuResetRun]: 'POST',

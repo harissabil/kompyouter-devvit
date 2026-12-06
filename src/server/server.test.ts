@@ -7,9 +7,12 @@ import {
   type Board,
   Endpoint,
   type ErrorRsp,
+  type FoundRsp,
+  type PlantRsp,
   type RunReq,
   type RunRsp,
   type Today,
+  type VoteRsp,
 } from '../shared/api.ts'
 import {bootNumber, markFirstDay} from './boots.ts'
 import {breaksOf, difficultyOf, districtOrder, utcDay} from './calendar.ts'
@@ -140,6 +143,33 @@ beforeEach(() => {
 
 async function get<T>(endpoint: Endpoint): Promise<T> {
   return (await fetch(`${serverURL}/${endpoint}`)).json() as Promise<T>
+}
+
+async function post<T>(endpoint: Endpoint, body: unknown): Promise<T> {
+  const rsp = await fetch(`${serverURL}/${endpoint}`, {
+    body: JSON.stringify(body),
+    headers: {'Content-Type': 'application/json'},
+    method: 'POST',
+  })
+  return rsp.json() as Promise<T>
+}
+
+async function plantedEarlier(
+  daysAgo: number,
+  userId: string,
+  name: string,
+): Promise<string> {
+  const day = utcDay() - daysAgo
+  const id = `${day}:${userId}`
+  await redis.hSet('bugs:plants', {
+    [id]: JSON.stringify({
+      userId,
+      name,
+      plant: {program: 1, chip: 2, piece: 0},
+      day,
+    }),
+  })
+  return id
 }
 
 async function run(wonAll: boolean, card?: number): Promise<RunRsp> {
@@ -346,4 +376,111 @@ test('a rank is always between 1 and the number of players, on every screen', as
   const newcomer = await get<Today>(Endpoint.Today)
   assert.equal(newcomer.you.rank, null)
   assert.equal(newcomer.players, names.length)
+})
+
+test('a bug is planted once a day, only when it fits the catalog, and is voted on from tomorrow', async () => {
+  assert.equal(
+    (
+      await post<PlantRsp>(Endpoint.Plant, {
+        plant: {program: 10, chip: 0, piece: 0},
+      })
+    ).planted,
+    false,
+  )
+  assert.equal(
+    (
+      await post<PlantRsp>(Endpoint.Plant, {
+        plant: {program: 1, chip: 2, piece: 3},
+      })
+    ).planted,
+    false,
+  )
+  assert.equal(
+    (
+      await post<PlantRsp>(Endpoint.Plant, {
+        plant: {program: 1.5, chip: 2, piece: 0},
+      })
+    ).planted,
+    false,
+  )
+  assert.equal(
+    (
+      await post<PlantRsp>(Endpoint.Plant, {
+        plant: {program: 1, chip: 2, piece: 0},
+      })
+    ).planted,
+    true,
+  )
+  assert.equal(
+    (
+      await post<PlantRsp>(Endpoint.Plant, {
+        plant: {program: 2, chip: 2, piece: 0},
+      })
+    ).planted,
+    false,
+  )
+  const today = await get<Today>(Endpoint.Today)
+  assert.equal(today.bugs.planted, true)
+  assert.deepEqual(today.bugs.candidates, [])
+  assert.equal(today.bonus, null)
+})
+
+test('three of the newest earlier bugs are up for a vote, one vote per player', async () => {
+  const ids = [
+    await plantedEarlier(3, 't2_old', 'old'),
+    await plantedEarlier(1, 't2_bea', 'bea'),
+    await plantedEarlier(1, 't2_cy', 'cy'),
+    await plantedEarlier(2, 't2_dee', 'dee'),
+  ]
+  const today = await get<Today>(Endpoint.Today)
+  assert.deepEqual(
+    today.bugs.candidates.map(candidate => candidate.name),
+    ['bea', 'cy', 'dee'],
+  )
+  assert.equal(
+    (await post<VoteRsp>(Endpoint.Vote, {id: ids[0]})).bugs.voted,
+    null,
+  )
+  const voted = await post<VoteRsp>(Endpoint.Vote, {id: ids[2]})
+  assert.equal(voted.bugs.voted, ids[2])
+  const again = await post<VoteRsp>(Endpoint.Vote, {id: ids[1]})
+  assert.equal(again.bugs.voted, ids[2])
+  assert.deepEqual(
+    again.bugs.candidates.map(candidate => candidate.votes),
+    [0, 1, 0],
+  )
+})
+
+test("yesterday's most voted bug is today's bonus, credited and counted once per player", async () => {
+  const yesterday = utcDay() - 1
+  const winner = await plantedEarlier(2, 't2_bea', 'bea')
+  const other = await plantedEarlier(2, 't2_cy', 'cy')
+  await redis.set(
+    `day:${yesterday}:bug-candidates`,
+    JSON.stringify([other, winner]),
+  )
+  await redis.hSet(`day:${yesterday}:bug-votes`, {[winner]: '3', [other]: '1'})
+  const today = await get<Today>(Endpoint.Today)
+  assert.equal(today.bonus?.name, 'bea')
+  assert.deepEqual(today.bonus?.plant, {program: 1, chip: 2, piece: 0})
+  assert.equal(today.bonus?.done, false)
+  assert.ok(!today.bugs.candidates.some(candidate => candidate.id === winner))
+  const found = await post<FoundRsp>(Endpoint.Found, {won: true})
+  assert.deepEqual(
+    [found.bonus?.found, found.bonus?.played, found.bonus?.done],
+    [1, 1, true],
+  )
+  const twice = await post<FoundRsp>(Endpoint.Found, {won: false})
+  assert.deepEqual([twice.bonus?.found, twice.bonus?.played], [1, 1])
+  player = {userId: 't2_cy', username: 'cy'}
+  const missed = await post<FoundRsp>(Endpoint.Found, {won: false})
+  assert.deepEqual([missed.bonus?.found, missed.bonus?.played], [1, 2])
+})
+
+test('with no votes yesterday there is no bonus', async () => {
+  const yesterday = utcDay() - 1
+  const id = await plantedEarlier(2, 't2_bea', 'bea')
+  await redis.set(`day:${yesterday}:bug-candidates`, JSON.stringify([id]))
+  assert.equal((await get<Today>(Endpoint.Today)).bonus, null)
+  assert.equal((await post<FoundRsp>(Endpoint.Found, {won: true})).bonus, null)
 })

@@ -11,10 +11,14 @@ import {
   Endpoint,
   EndpointMethod,
   type ErrorRsp,
+  type FoundRsp,
+  type PlantRsp,
   type RunReq,
   type RunRsp,
   type Today,
+  type VoteRsp,
 } from '../shared/api.ts'
+import {foundBug, plantBug, voteBug} from './bugs.ts'
 import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, resetRun, submitRun, today} from './daily.ts'
@@ -26,6 +30,9 @@ type AnyRsp =
   | RunRsp
   | Board
   | CommentRsp
+  | PlantRsp
+  | VoteRsp
+  | FoundRsp
   | UiResponse
   | TriggerResponse
   | ErrorRsp
@@ -69,6 +76,24 @@ async function route(
       }
       case Endpoint.Comment:
         rsp = await commentScore()
+        break
+      case Endpoint.Plant:
+        rsp = await plantBug(
+          utcDay(),
+          (await readJson<{plant: unknown}>(reqMsg)).plant,
+        )
+        break
+      case Endpoint.Vote:
+        rsp = await voteBug(
+          utcDay(),
+          (await readJson<{id: unknown}>(reqMsg)).id,
+        )
+        break
+      case Endpoint.Found:
+        rsp = await foundBug(
+          utcDay(),
+          (await readJson<{won: unknown}>(reqMsg)).won,
+        )
         break
       case Endpoint.Board:
         rsp = await board()
