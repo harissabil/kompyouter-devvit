@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {breaksOf, difficultyOf, FIRST_DAY, fairBreaks} from './calendar.ts'
+import {breaksOf, difficultyOf, fairBreaks} from './calendar.ts'
 import {gameMillis, gamePoints, maxScore, scoreRun} from './daily.ts'
 
+const FIRST_DAY = 20793
 const sunday = FIRST_DAY
 const monday = FIRST_DAY + 1
 const tuesday = FIRST_DAY + 2

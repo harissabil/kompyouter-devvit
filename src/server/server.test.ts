@@ -11,6 +11,7 @@ import {
   type RunRsp,
   type Today,
 } from '../shared/api.ts'
+import {bootNumber, markFirstDay} from './boots.ts'
 import {breaksOf, difficultyOf, districtOrder, utcDay} from './calendar.ts'
 import {scoreLine} from './comments.ts'
 import {gameMillis} from './daily.ts'
@@ -49,7 +50,10 @@ function ascending(key: string): string[] {
 before(async () => {
   Object.assign(redis, {
     get: async (key: string) => strings.get(key),
-    set: async (key: string, value: string) => strings.set(key, value),
+    set: async (key: string, value: string, options?: {nx?: boolean}) => {
+      if (!(options?.nx && strings.has(key))) strings.set(key, value)
+      return 'OK'
+    },
     hGetAll: async (key: string) => Object.fromEntries(hash(key)),
     hGet: async (key: string, field: string) => hash(key).get(field),
     hSet: async (key: string, values: Record<string, string>) => {
@@ -221,11 +225,11 @@ test('wrong method', async () => {
 
 test('the daily post is titled with its boot number and date', () => {
   assert.match(
-    postTitle(20793),
+    postTitle(20793, 20793 - 20792),
     /^Daily Boot #1 · Sun, Dec 6 · Glitch broke \S/,
   )
   assert.match(
-    postTitle(20794),
+    postTitle(20794, 20794 - 20792),
     /^Daily Boot #2 · Mon, Dec 7 · Glitch broke \S/,
   )
 })
@@ -241,7 +245,7 @@ test("an old post shows its own day as ended and points to today's post", async 
 
 test('the score comment reads like the spec', () => {
   assert.equal(
-    scoreLine(20804, [480, 410, 0, 455, 495], 1840, 4),
+    scoreLine(12, [480, 410, 0, 455, 495], 1840, 4),
     'Daily Boot #12 · 1,840 · ✓✓✗✓✓ · streak 4',
   )
 })
@@ -292,4 +296,12 @@ test('wins in the broken district fill the shared meter, and the app says thanks
       .map(comment => comment.text),
     [fixedLine(breaksOf(utcDay()), 2)],
   )
+})
+
+test('boots count from the first daily post, which is always #1', async () => {
+  assert.equal(await bootNumber(20800), 1)
+  await markFirstDay(20800)
+  await markFirstDay(20801)
+  assert.equal(await bootNumber(20800), 1)
+  assert.equal(await bootNumber(20802), 3)
 })

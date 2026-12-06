@@ -7,7 +7,8 @@ import type {
   RunRsp,
   Today,
 } from '../shared/api.ts'
-import {difficultyOf, FIRST_DAY, speedOf, utcDay} from './calendar.ts'
+import {bootNumber} from './boots.ts'
+import {difficultyOf, speedOf, utcDay} from './calendar.ts'
 import {hasCommented, pinPrompt} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
 import {addRepair, currentBreaks, repairOf, testGame} from './repair.ts'
@@ -97,7 +98,7 @@ export async function today(): Promise<Today> {
     ended,
     todayPost: ended ? ((await dailyPostId(current)) ?? null) : null,
     top: await topOf(day),
-    number: day - FIRST_DAY + 1,
+    number: await bootNumber(day),
     players,
     yesterday: await topOf(day - 1),
     wins: await wins(day),

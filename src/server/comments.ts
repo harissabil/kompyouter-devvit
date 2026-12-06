@@ -1,7 +1,8 @@
 import {context, reddit, redis} from '@devvit/web/server'
 import type {T1, T3} from '@devvit/web/shared'
 import type {CommentRsp} from '../shared/api.ts'
-import {FIRST_DAY, utcDay} from './calendar.ts'
+import {bootNumber} from './boots.ts'
+import {utcDay} from './calendar.ts'
 import {liveStreak, readUser} from './users.ts'
 
 const PROMPT = 'Post your Daily Boot score here.'
@@ -29,14 +30,14 @@ export async function pinPrompt(day: number, postId: T3): Promise<T1> {
 }
 
 export function scoreLine(
-  day: number,
+  boot: number,
   points: number[],
   score: number,
   streak: number,
 ): string {
   const marks = points.map(won => (won > 0 ? '✓' : '✗')).join('')
   const streakPart = streak > 0 ? ` · streak ${streak}` : ''
-  return `Daily Boot #${day - FIRST_DAY + 1} · ${score.toLocaleString('en-US')} · ${marks}${streakPart}`
+  return `Daily Boot #${boot} · ${score.toLocaleString('en-US')} · ${marks}${streakPart}`
 }
 
 export async function commentScore(): Promise<CommentRsp> {
@@ -51,7 +52,12 @@ export async function commentScore(): Promise<CommentRsp> {
   const prompt = await pinPrompt(day, postId)
   await reddit.submitComment({
     id: prompt,
-    text: scoreLine(day, user.points, user.score, liveStreak(user, day)),
+    text: scoreLine(
+      await bootNumber(day),
+      user.points,
+      user.score,
+      liveStreak(user, day),
+    ),
     runAs: 'USER',
   })
   return {posted: true}

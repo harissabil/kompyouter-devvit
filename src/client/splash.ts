@@ -191,7 +191,9 @@ function lines(today: Today): HTMLElement[] {
   const players = element(
     'div',
     'line players',
-    `${number(today.players)} ${today.players === 1 ? 'player' : 'players'} ${today.breaks.length > 0 ? 'fixing it ' : ''}today`,
+    today.players === 0
+      ? 'be the first today'
+      : `${number(today.players)} ${today.players === 1 ? 'player' : 'players'} ${today.breaks.length > 0 ? 'fixing it ' : ''}today`,
   )
   const brokenRows = districts
     .filter((_, index) => broken.has(index))

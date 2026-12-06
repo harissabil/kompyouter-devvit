@@ -1,6 +1,7 @@
 import {context, reddit, redis} from '@devvit/web/server'
 import type {T3} from '@devvit/web/shared'
-import {breaksOf, FIRST_DAY, utcDay} from './calendar.ts'
+import {bootNumber, markFirstDay} from './boots.ts'
+import {breaksOf, utcDay} from './calendar.ts'
 import {pinPrompt} from './comments.ts'
 import {brokenNames} from './repair.ts'
 
@@ -22,10 +23,10 @@ const months = [
 
 const postKey = (day: number): string => `day:${day}:post`
 
-export function postTitle(day: number): string {
+export function postTitle(day: number, number: number): string {
   const date = new Date(day * 86_400_000)
   const stamp = `${weekdays[date.getUTCDay()]}, ${months[date.getUTCMonth()]} ${date.getUTCDate()}`
-  return `Daily Boot #${day - FIRST_DAY + 1} · ${stamp} · Glitch broke ${brokenNames(breaksOf(day))}`
+  return `Daily Boot #${number} · ${stamp} · Glitch broke ${brokenNames(breaksOf(day))}`
 }
 
 export function postDay(): number {
@@ -43,6 +44,7 @@ export async function postToday(): Promise<{
   created: boolean
 }> {
   const day = utcDay()
+  await markFirstDay(day)
   const existing = await dailyPostId(day)
   if (existing) {
     const post = await reddit.getPostById(existing)
@@ -50,7 +52,7 @@ export async function postToday(): Promise<{
   }
   const post = await reddit.submitCustomPost({
     subredditName: context.subredditName,
-    title: postTitle(day),
+    title: postTitle(day, await bootNumber(day)),
     postData: {day},
   })
   await redis.set(postKey(day), post.id)
