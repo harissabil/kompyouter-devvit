@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {breaksOf, difficultyOf, fairBreaks} from './calendar.ts'
+import {breaksOf, difficultyOf, fairBreaks, featuredOf} from './calendar.ts'
 import {gameMillis, gamePoints, maxScore, scoreRun} from './daily.ts'
 
 const FIRST_DAY = 20793
@@ -8,10 +8,18 @@ const sunday = FIRST_DAY
 const monday = FIRST_DAY + 1
 const tuesday = FIRST_DAY + 2
 
-test('the week runs from a warm Monday to a brutal Sunday, with Glitch Day on Friday', () => {
+test('the week runs from a warm Monday to a brutal Sunday, with District Day on Wednesday and Glitch Day on Friday', () => {
   assert.deepEqual(
     [0, 1, 2, 3, 4, 5, 6].map(offset => difficultyOf(sunday + offset).name),
-    ['Brutal', 'Warm boot', 'Normal', 'Normal', 'Hard', 'Glitch Day', 'Harder'],
+    [
+      'Brutal',
+      'Warm boot',
+      'Normal',
+      'District Day',
+      'Hard',
+      'Glitch Day',
+      'Harder',
+    ],
   )
 })
 
@@ -56,10 +64,16 @@ test('time left is clamped so a client cannot inflate the score', () => {
   assert.deepEqual(gamePoints(sunday, [{won: true, millisLeft: 0}]), [150])
 })
 
-test('Glitch breaks one district a day, two on Saturday and Sunday, always with a fair twist', () => {
+test('Glitch breaks one district a day, two on Saturday and Sunday, the featured one on District Day, always with a fair twist', () => {
   for (let day = FIRST_DAY; day < FIRST_DAY + 70; day++) {
     const breaks = breaksOf(day)
-    assert.equal(breaks.length, difficultyOf(day).breaks, `${day}`)
+    const featured = featuredOf(day)
+    assert.equal(
+      breaks.length,
+      featured && !fairBreaks[featured] ? 0 : difficultyOf(day).breaks,
+      `${day}`,
+    )
+    if (featured) assert.ok(breaks.every(item => item.district === featured))
     assert.equal(new Set(breaks.map(item => item.district)).size, breaks.length)
     for (const item of breaks)
       assert.ok(

@@ -15,11 +15,18 @@ import {
   type VoteRsp,
 } from '../shared/api.ts'
 import {bootNumber, markFirstDay} from './boots.ts'
-import {breaksOf, difficultyOf, districtOrder, utcDay} from './calendar.ts'
+import {
+  breaksOf,
+  difficultyOf,
+  districtOrder,
+  districtsOf,
+  featuredOf,
+  utcDay,
+} from './calendar.ts'
 import {scoreLine} from './comments.ts'
 import {gameMillis} from './daily.ts'
 import {postTitle} from './posts.ts'
-import {fixedLine, REPAIR_GOAL} from './repair.ts'
+import {fixedLine, REPAIR_GOAL, repairOf} from './repair.ts'
 import {onReq} from './server.ts'
 
 let server: Server
@@ -503,4 +510,27 @@ test('Friday is Glitch Day: every district with a fair twist breaks and the titl
     friday + 1,
   ])
     assert.ok(breaksOf(day).length <= 2)
+})
+
+test('Wednesday is District Day: five games from one district, rotating weekly, the same as the game', async () => {
+  const wednesday = 20796
+  assert.equal(new Date(wednesday * 86_400_000).getUTCDay(), 3)
+  assert.deepEqual(
+    [0, 1, 2, 3, 4].map(week => featuredOf(wednesday + week * 7)),
+    ['SiliconStreet', 'OsDiner', 'NetworkDocks', 'MemoryLane', 'CodeLibrary'],
+  )
+  assert.equal(featuredOf(wednesday + 1), null)
+  assert.deepEqual(districtsOf(wednesday), Array(5).fill('SiliconStreet'))
+  assert.deepEqual(districtsOf(wednesday + 1), districtOrder)
+  assert.deepEqual(
+    breaksOf(wednesday).map(item => item.district),
+    ['SiliconStreet'],
+  )
+  assert.deepEqual(breaksOf(wednesday + 28), [])
+  assert.equal(
+    postTitle(wednesday, 4),
+    'Daily Boot #4 · Wed, Dec 9 · District Day: Silicon Street',
+  )
+  assert.equal((await repairOf(wednesday)).goal, REPAIR_GOAL * 5)
+  assert.equal((await repairOf(wednesday - 1)).goal, REPAIR_GOAL)
 })

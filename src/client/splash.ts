@@ -185,8 +185,14 @@ function bugLine(today: Today): HTMLElement[] {
 
 function lines(today: Today): HTMLElement[] {
   const {weekday, fullWeekday, month, date} = dayName(today.day)
+  const brokenKeys = new Set(today.breaks.map(item => item.district))
+  const keys = districtKeys.map(key => today.featured ?? key)
+  const names = keys.map((key, index) => {
+    const name = districts[districtKeys.indexOf(key)] ?? ''
+    return today.featured ? `${name} ${index + 1}` : name
+  })
   const broken = new Set(
-    today.breaks.map(item => districtKeys.indexOf(item.district)),
+    keys.flatMap((key, index) => (brokenKeys.has(key) ? [index] : [])),
   )
   const head = element(
     'div',
@@ -209,7 +215,7 @@ function lines(today: Today): HTMLElement[] {
       : `${number(today.players)} ${today.players === 1 ? 'player' : 'players'} ${today.breaks.length > 0 ? 'fixing it ' : ''}today`,
   )
   const brokenRows = districts
-    .filter((_, index) => broken.has(index))
+    .filter((_, index) => brokenKeys.has(districtKeys[index] ?? ''))
     .map(brokenRow)
   const repair = today.breaks.length > 0 ? [meter(today.repair.percent)] : []
   const points = today.you.points
@@ -217,7 +223,7 @@ function lines(today: Today): HTMLElement[] {
     return [
       head,
       stamp,
-      ...districts.map((name, index) => {
+      ...names.map((name, index) => {
         const scored = points[index] ?? 0
         return element(
           'div',
@@ -255,7 +261,7 @@ function lines(today: Today): HTMLElement[] {
   return [
     head,
     stamp,
-    ...districts.map((name, index) =>
+    ...names.map((name, index) =>
       broken.has(index)
         ? brokenRow(name)
         : element('div', 'line row', row(name, 'OK')),

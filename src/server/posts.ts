@@ -1,7 +1,14 @@
 import {context, reddit, redis} from '@devvit/web/server'
 import type {T3} from '@devvit/web/shared'
 import {bootNumber, markFirstDay} from './boots.ts'
-import {breaksOf, difficultyOf, glitchDay, utcDay} from './calendar.ts'
+import {
+  breaksOf,
+  difficultyOf,
+  districtNames,
+  featuredOf,
+  glitchDay,
+  utcDay,
+} from './calendar.ts'
 import {pinPrompt} from './comments.ts'
 import {brokenNames} from './repair.ts'
 
@@ -26,8 +33,10 @@ const postKey = (day: number): string => `day:${day}:post`
 export function postTitle(day: number, number: number): string {
   const date = new Date(day * 86_400_000)
   const stamp = `${weekdays[date.getUTCDay()]}, ${months[date.getUTCMonth()]} ${date.getUTCDate()}`
-  const theme =
-    difficultyOf(day) === glitchDay
+  const featured = featuredOf(day)
+  const theme = featured
+    ? `District Day: ${districtNames[featured]}`
+    : difficultyOf(day) === glitchDay
       ? glitchDay.name
       : `Glitch broke ${brokenNames(breaksOf(day))}`
   return `Daily Boot #${number} · ${stamp} · ${theme}`

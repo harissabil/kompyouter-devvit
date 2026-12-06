@@ -8,6 +8,7 @@ export type Today = {
   day: number
   testGame: string | null
   difficulty: string
+  featured: string | null
   breaks: {district: string; twist: string}[]
   repair: Repair
   ended: boolean

@@ -46,7 +46,8 @@ export const glitchDay: Difficulty = {
   percent: 130,
   breaks: 4,
 }
-const week = [brutal, warmBoot, normal, normal, hard, glitchDay, harder]
+export const districtDay: Difficulty = {...normal, name: 'District Day'}
+const week = [brutal, warmBoot, normal, districtDay, hard, glitchDay, harder]
 
 export function difficultyOf(day: number): Difficulty {
   return week[(day + 4) % 7] ?? normal
@@ -91,10 +92,26 @@ function seeded(seed: number): () => number {
   }
 }
 
+export function featuredOf(day: number): string | null {
+  return difficultyOf(day) === districtDay
+    ? (districtOrder[Math.floor(day / 7) % districtOrder.length] ?? null)
+    : null
+}
+
+export function districtsOf(day: number): string[] {
+  const featured = featuredOf(day)
+  return featured ? districtOrder.map(() => featured) : districtOrder
+}
+
 export function breaksOf(day: number): Break[] {
   const random = seeded(day * 7919)
   const pick = <T>(items: T[]): T =>
     items[Math.floor(random() * items.length)] as T
+  const featured = featuredOf(day)
+  if (featured) {
+    const twists = fairBreaks[featured]
+    return twists ? [{district: featured, twist: pick(twists)}] : []
+  }
   const open = Object.keys(fairBreaks)
   const chosen: string[] = []
   while (chosen.length < difficultyOf(day).breaks && open.length > 0) {

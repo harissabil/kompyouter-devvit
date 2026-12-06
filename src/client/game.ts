@@ -91,17 +91,22 @@ function showResult(today: Today, result: RunRsp): void {
     counted || rank === null
       ? `${standing}${streak > 0 ? ` · streak ${streak}` : ''}`
       : `Practice run · ${standing}`
+  const colors = districtKeys.map(
+    (key, index) =>
+      districtColors[districtKeys.indexOf(today.featured ?? key)] ??
+      districtColors[index],
+  )
   const rows = games.map((name, index) => {
     const won = (points[index] ?? 0) > 0
     const share =
       players > 0 ? Math.round(((wins[index] ?? 0) * 100) / players) : 0
     const row = element('div', 'game')
     const mark = element('span', won ? 'mark' : 'mark lost', won ? '✓' : '✗')
-    if (won) mark.style.background = districtColors[index] ?? ''
+    if (won) mark.style.background = colors[index] ?? ''
     const meter = element('div', 'meter')
     const fill = element('div', '')
     fill.style.width = `${share}%`
-    fill.style.background = districtColors[index] ?? ''
+    fill.style.background = colors[index] ?? ''
     meter.append(fill)
     row.append(
       mark,

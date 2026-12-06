@@ -9,7 +9,7 @@ import type {
 } from '../shared/api.ts'
 import {bootNumber} from './boots.ts'
 import {bonusOf, bugsOf} from './bugs.ts'
-import {difficultyOf, speedOf, utcDay} from './calendar.ts'
+import {difficultyOf, featuredOf, speedOf, utcDay} from './calendar.ts'
 import {hasCommented, pinPrompt} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
 import {addRepair, currentBreaks, repairOf, testGame} from './repair.ts'
@@ -94,6 +94,7 @@ export async function today(): Promise<Today> {
     day,
     testGame: await testGame(),
     difficulty: difficultyOf(day).name,
+    featured: featuredOf(day),
     breaks: await currentBreaks(day),
     repair: await repairOf(day),
     ended,

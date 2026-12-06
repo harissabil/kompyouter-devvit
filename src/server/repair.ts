@@ -1,7 +1,7 @@
 import {reddit, redis} from '@devvit/web/server'
 import type {T1} from '@devvit/web/shared'
 import type {GameResult, Repair} from '../shared/api.ts'
-import {type Break, breaksOf, districtNames, districtOrder} from './calendar.ts'
+import {type Break, breaksOf, districtNames, districtsOf} from './calendar.ts'
 
 export const REPAIR_GOAL = 25
 
@@ -38,8 +38,16 @@ export function brokenNames(breaks: Break[]): string {
   return names.length > 0 ? `${names.join(', ')} and ${last}` : (last ?? '')
 }
 
+function brokenGames(day: number, breaks: Break[]): number[] {
+  const broken = new Set(breaks.map(item => item.district))
+  return districtsOf(day).flatMap((district, index) =>
+    broken.has(district) ? [index] : [],
+  )
+}
+
 export async function repairOf(day: number): Promise<Repair> {
-  const goal = REPAIR_GOAL * (await currentBreaks(day)).length
+  const goal =
+    REPAIR_GOAL * Math.max(1, brokenGames(day, await currentBreaks(day)).length)
   const wins = Number((await redis.hGet(repairKey(day), 'wins')) ?? 0)
   return {wins, goal, percent: Math.min(100, Math.floor((wins * 100) / goal))}
 }
@@ -56,11 +64,10 @@ export async function addRepair(
   prompt: () => Promise<T1>,
 ): Promise<number> {
   const breaks = await currentBreaks(day)
-  const fixes = breaks.filter(
-    ({district}) => results[districtOrder.indexOf(district)]?.won,
-  ).length
+  const games = brokenGames(day, breaks)
+  const fixes = games.filter(index => results[index]?.won).length
   if (fixes === 0) return 0
-  const goal = REPAIR_GOAL * breaks.length
+  const goal = REPAIR_GOAL * games.length
   const wins = await redis.hIncrBy(repairKey(day), 'wins', fixes)
   await redis.hSet(fixersKey(day), {[userId]: '1'})
   if (
