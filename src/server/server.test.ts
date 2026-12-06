@@ -318,3 +318,32 @@ test("a counted run collects today's card once; practice and bad numbers collect
   player = {userId: 't2_ada', username: 'ada'}
   assert.deepEqual((await get<Today>(Endpoint.Today)).you.cards, [8])
 })
+
+test('a rank is always between 1 and the number of players, on every screen', async () => {
+  const names = ['ada', 'bob', 'cy', 'dee', 'eve']
+  const runs: RunRsp[] = []
+  for (const [index, name] of names.entries()) {
+    player = {userId: `t2_${name}`, username: name}
+    runs.push(await run(index % 2 === 0))
+  }
+  player = {userId: 't2_ada', username: 'ada'}
+  runs.push(await run(true))
+  for (const rsp of runs) {
+    assert.ok(
+      rsp.rank !== null && rsp.rank >= 1 && rsp.rank <= rsp.players,
+      `rank ${rsp.rank} of ${rsp.players}`,
+    )
+  }
+  const today = await get<Today>(Endpoint.Today)
+  assert.ok(today.you.rank !== null && today.you.rank <= today.players)
+  const board = await get<Board>(Endpoint.Board)
+  assert.ok(
+    [...board.today, board.youToday].every(
+      row => row === null || row.rank <= today.players,
+    ),
+  )
+  player = {userId: 't2_new', username: 'new'}
+  const newcomer = await get<Today>(Endpoint.Today)
+  assert.equal(newcomer.you.rank, null)
+  assert.equal(newcomer.players, names.length)
+})
