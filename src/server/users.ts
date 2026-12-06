@@ -25,3 +25,17 @@ export async function readUser(userId: string): Promise<User | null> {
 export function liveStreak(user: User | null, day: number): number {
   return user && user.lastDay >= day - 1 ? user.streak : 0
 }
+
+export const CARD_COUNT = 30
+const cardsKey = (userId: string): string => `user:${userId}:cards`
+
+export async function cardsOf(userId: string): Promise<number[]> {
+  return Object.keys(await redis.hGetAll(cardsKey(userId)))
+    .map(Number)
+    .sort((a, b) => a - b)
+}
+
+export async function collect(userId: string, card: number): Promise<boolean> {
+  if (!Number.isInteger(card) || card < 1 || card > CARD_COUNT) return false
+  return (await redis.hSetNX(cardsKey(userId), `${card}`, '1')) === 1
+}

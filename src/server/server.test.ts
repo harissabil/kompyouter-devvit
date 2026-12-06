@@ -142,9 +142,10 @@ async function get<T>(endpoint: Endpoint): Promise<T> {
   return (await fetch(`${serverURL}/${endpoint}`)).json() as Promise<T>
 }
 
-async function run(wonAll: boolean): Promise<RunRsp> {
+async function run(wonAll: boolean, card?: number): Promise<RunRsp> {
   const req: RunReq = {
     day: utcDay(),
+    card,
     results: [0, 1, 2, 3, 4].map(index => ({
       won: wonAll || index !== 2,
       millisLeft: gameMillis(utcDay(), index) / 2,
@@ -304,4 +305,16 @@ test('boots count from the first daily post, which is always #1', async () => {
   await markFirstDay(20801)
   assert.equal(await bootNumber(20800), 1)
   assert.equal(await bootNumber(20802), 3)
+})
+
+test("a counted run collects today's card once; practice and bad numbers collect nothing", async () => {
+  const first = await run(false, 8)
+  assert.deepEqual([first.cards, first.newCard], [[8], true])
+  const practice = await run(true, 9)
+  assert.deepEqual([practice.cards, practice.newCard], [[8], false])
+  player = {userId: 't2_bob', username: 'bob'}
+  const bad = await run(true, 99)
+  assert.deepEqual([bad.cards, bad.newCard], [[], false])
+  player = {userId: 't2_ada', username: 'ada'}
+  assert.deepEqual((await get<Today>(Endpoint.Today)).you.cards, [8])
 })

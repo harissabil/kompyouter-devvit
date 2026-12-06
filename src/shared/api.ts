@@ -26,13 +26,21 @@ export type Today = {
     points: number[] | null
     rank: number | null
     commented: boolean
+    cards: number[]
   }
 }
 
-export type RunReq = {day: number; results: GameResult[]; instance?: string}
+export type RunReq = {
+  day: number
+  results: GameResult[]
+  instance?: string
+  card?: number
+}
 
 export type RunRsp = {
   counted: boolean
+  cards: number[]
+  newCard: boolean
   repair: Repair
   added: number
   score: number

@@ -23,7 +23,7 @@ import {
 } from './common.ts'
 
 type Kompyouter = {
-  kompyouterGameReady: (games: string) => void
+  kompyouterGameReady: (games: string, cards: string) => void
   kompyouterRunFinished: (request: string) => void
   kompyouterStart?: () => void
 }
@@ -33,6 +33,9 @@ const instance = Math.random().toString(36).slice(2, 8)
 const placeColors = ['#FFD23F', '#D9D9E3', '#E8A15A']
 let games: string[] = []
 let board: Board | null = null
+type Card = {number: number; title: string; line: string; district: string}
+let cards: {today: Card; all: Card[]} | null = null
+let owned: number[] = []
 
 for (const stage of document.querySelectorAll<HTMLElement>('.stage'))
   fitStage(stage, 440, 880)
@@ -62,7 +65,7 @@ async function showProgress(): Promise<void> {
 void showProgress()
 
 function showOnly(id: string | null): void {
-  for (const name of ['loading', 'result', 'board'])
+  for (const name of ['loading', 'result', 'board', 'cards'])
     byId(name).classList.toggle('hidden', name !== id)
 }
 
@@ -107,6 +110,8 @@ function showResult(today: Today, result: RunRsp): void {
   byId('result-games').replaceChildren(...rows)
   showComment(counted, today.you.commented)
   showRepair(today, result.repair, result.added)
+  owned = result.cards
+  showLearned(result.newCard)
   byId('next-boot').textContent = `Next boot in ${untilNextBoot()}`
   showOnly('result')
 }
@@ -136,6 +141,43 @@ function showRepair(today: Today, repair: Repair, added: number): void {
   const fill = byId('repair-fill')
   fill.style.width = `${repair.percent}%`
   fill.style.backgroundColor = districtColors[indexes[0] ?? 0] ?? ''
+}
+
+function cardColor(card: Card): string {
+  return districtColors[districtKeys.indexOf(card.district)] ?? ''
+}
+
+function showLearned(isNew: boolean): void {
+  const card = cards?.today
+  byId('learned').classList.toggle('hidden', !card)
+  if (!card) return
+  byId('learned-tile').style.background = cardColor(card)
+  byId('learned-number').textContent = `${card.number}`
+  byId('learned-new').classList.toggle('hidden', !isNew)
+  byId('learned-head').textContent =
+    `TODAY YOU LEARNED · CARD ${Math.max(owned.length, 1)} OF ${cards?.all.length ?? 0}`
+  byId('learned-title').textContent = card.title
+  byId('learned-line').textContent = card.line
+}
+
+function showCards(): void {
+  const all = cards?.all ?? []
+  byId('cards-count').textContent =
+    `${owned.length} of ${all.length} · one new card each day you play`
+  byId('cards-grid').replaceChildren(
+    ...all.map(card => {
+      if (!owned.includes(card.number))
+        return element('div', 'card missing', '?')
+      const tile = element('div', 'card')
+      tile.style.background = cardColor(card)
+      tile.append(
+        element('span', 'tile-number', `${card.number}`),
+        element('span', 'card-title', card.title),
+      )
+      return tile
+    }),
+  )
+  showOnly('cards')
 }
 
 function showComment(eligible: boolean, commented: boolean): void {
@@ -172,7 +214,8 @@ function showBoard(tab: 'today' | 'streaks'): void {
   )
 }
 
-page.kompyouterGameReady = async (gameNames: string) => {
+page.kompyouterGameReady = async (gameNames: string, cardsJson: string) => {
+  cards = JSON.parse(cardsJson)
   report(
     `ready ${Math.round(performance.now())}ms ${pageTimings()} ${resourceTimings()}`,
   )
@@ -191,6 +234,8 @@ page.kompyouterGameReady = async (gameNames: string) => {
       streak: today.you.streak,
       best: today.you.best,
       wins: today.wins,
+      cards: today.you.cards,
+      newCard: false,
     })
   } else {
     start()
@@ -202,6 +247,7 @@ page.kompyouterRunFinished = async (request: string) => {
   const run = await getJson<RunRsp>('/api/run', {
     ...(JSON.parse(request) as RunReq),
     instance,
+    card: cards?.today.number,
   })
   showResult(today, run)
 }
@@ -221,5 +267,7 @@ byId('open-board').addEventListener('click', async () => {
   showBoard('today')
 })
 byId('close-board').addEventListener('click', () => showOnly('result'))
+byId('open-cards').addEventListener('click', showCards)
+byId('close-cards').addEventListener('click', () => showOnly('result'))
 byId('tab-today').addEventListener('click', () => showBoard('today'))
 byId('tab-streaks').addEventListener('click', () => showBoard('streaks'))

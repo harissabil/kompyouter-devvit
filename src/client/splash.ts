@@ -316,7 +316,7 @@ function show(today: Today): void {
       ? today.yesterday
         ? `yesterday's best: u/${today.yesterday.name} · ${number(today.yesterday.score)}`
         : ''
-      : `streak ${today.you.streak} · best ${number(today.you.best)}`
+      : `streak ${today.you.streak} · best ${number(today.you.best)}${today.you.cards.length > 0 ? ` · ${today.you.cards.length} of 30 cards` : ''}`
   }
   footer.style.animationDelay = settle
   card.classList.add('booting')

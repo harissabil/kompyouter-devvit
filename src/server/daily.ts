@@ -12,7 +12,7 @@ import {difficultyOf, speedOf, utcDay} from './calendar.ts'
 import {hasCommented, pinPrompt} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
 import {addRepair, currentBreaks, repairOf, testGame} from './repair.ts'
-import {liveStreak, readUser, userKey} from './users.ts'
+import {cardsOf, collect, liveStreak, readUser, userKey} from './users.ts'
 
 export const GAMES = 5
 const PERFECT_POINTS = 2500
@@ -111,6 +111,7 @@ export async function today(): Promise<Today> {
       points: played ? (user?.points ?? null) : null,
       rank: played && userId ? await rankOf(scoresKey(day), userId) : null,
       commented: userId ? await hasCommented(day, userId) : false,
+      cards: userId ? await cardsOf(userId) : [],
     },
   }
 }
@@ -141,6 +142,8 @@ export async function submitRun(req: RunReq): Promise<RunRsp> {
       if (result.won) await redis.hIncrBy(winsKey(day), `${index}`, 1)
     }
   }
+  const newCard =
+    first && req.card !== undefined ? await collect(userId, req.card) : false
   const postId = context.postId
   const added =
     first && postId
@@ -152,6 +155,8 @@ export async function submitRun(req: RunReq): Promise<RunRsp> {
   const user = userId ? await readUser(userId) : null
   return {
     counted: first,
+    cards: userId ? await cardsOf(userId) : [],
+    newCard,
     repair: await repairOf(day),
     added,
     score,
