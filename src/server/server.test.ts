@@ -23,7 +23,7 @@ import {
   featuredOf,
   utcDay,
 } from './calendar.ts'
-import {scoreLine} from './comments.ts'
+import {INTRO, scoreLine} from './comments.ts'
 import {gameMillis} from './daily.ts'
 import {postTitle} from './posts.ts'
 import {fixedLine, REPAIR_GOAL, repairOf} from './repair.ts'
@@ -575,7 +575,7 @@ test('the test menu sets a bonus bug and three bugs to vote on, credited to the 
   assert.equal((await get<Today>(Endpoint.Today)).bonus?.done, false)
 })
 
-test('the always-today post is made once, pinned second, never ends, and collects its own score comments', async () => {
+test('the always-today post is made once, pinned second with a three-line intro, never ends, and collects score comments under the intro', async () => {
   const first = await post<{navigateTo: string}>(Endpoint.OnMenuLivePost, {})
   const again = await post<{navigateTo: string}>(Endpoint.OnMenuLivePost, {})
   assert.equal(posts.length, 1)
@@ -594,8 +594,11 @@ test('the always-today post is made once, pinned second, never ends, and collect
   assert.equal(today.ended, false)
   await run(true)
   await post(Endpoint.Comment, {})
-  const prompt = comments.find(comment => comment.runAs === 'APP')
-  assert.equal(prompt?.id, 't3_post1')
+  const intro = comments.filter(comment => comment.runAs === 'APP')
+  assert.equal(intro.length, 1)
+  assert.equal(intro[0]?.id, 't3_post1')
+  assert.equal(intro[0]?.text, INTRO)
+  assert.equal(intro[0]?.text.split('\n\n').length, 3)
   assert.ok(
     comments.some(comment => comment.runAs === 'USER' && comment.id === 't1_1'),
   )

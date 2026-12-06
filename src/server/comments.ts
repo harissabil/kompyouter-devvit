@@ -6,6 +6,13 @@ import {utcDay} from './calendar.ts'
 import {liveStreak, readUser} from './users.ts'
 
 const PROMPT = 'Post your Daily Boot score here.'
+export const INTRO = [
+  'Kompyouter Daily Boot: play the parts of a computer in five tiny games.',
+  'A new boot every day at 00:00 UTC, the same run for everyone.',
+  "Fix the district Glitch broke together, then plant a bug and vote for tomorrow's bonus.",
+].join('\n\n')
+export const livePostKey = 'live:post'
+const liveIntroKey = 'live:intro'
 const promptKey = (day: number, postId: T3): string =>
   `day:${day}:prompt:${postId}`
 const commentsKey = (day: number): string => `day:${day}:comments`
@@ -30,6 +37,25 @@ export async function pinPrompt(day: number, postId: T3): Promise<T1> {
   return prompt.id
 }
 
+export async function introOn(postId: T3): Promise<T1> {
+  const existing = await redis.get(liveIntroKey)
+  if (existing) return existing as T1
+  const intro = await reddit.submitComment({
+    id: postId,
+    text: INTRO,
+    runAs: 'APP',
+  })
+  await intro.distinguish(true)
+  await redis.set(liveIntroKey, intro.id)
+  return intro.id
+}
+
+export async function promptFor(day: number, postId: T3): Promise<T1> {
+  return (await redis.get(livePostKey)) === postId
+    ? introOn(postId)
+    : pinPrompt(day, postId)
+}
+
 export function scoreLine(
   boot: number,
   points: number[],
@@ -50,7 +76,7 @@ export async function commentScore(): Promise<CommentRsp> {
   if (user?.lastDay !== day) return {posted: false}
   if ((await redis.hSetNX(commentsKey(day), userId, '1')) !== 1)
     return {posted: false}
-  const prompt = await pinPrompt(day, postId)
+  const prompt = await promptFor(day, postId)
   await reddit.submitComment({
     id: prompt,
     text: scoreLine(

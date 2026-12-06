@@ -10,7 +10,7 @@ import type {
 import {bootNumber} from './boots.ts'
 import {bonusOf, bugsOf} from './bugs.ts'
 import {difficultyOf, featuredOf, speedOf, utcDay} from './calendar.ts'
-import {hasCommented, pinPrompt} from './comments.ts'
+import {hasCommented, promptFor} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
 import {addRepair, currentBreaks, repairOf, testGame} from './repair.ts'
 import {cardsOf, collect, liveStreak, readUser, userKey} from './users.ts'
@@ -151,7 +151,7 @@ export async function submitRun(req: RunReq): Promise<RunRsp> {
   const postId = context.postId
   const added =
     first && postId
-      ? await addRepair(day, userId, req.results, () => pinPrompt(day, postId))
+      ? await addRepair(day, userId, req.results, () => promptFor(day, postId))
       : 0
   console.log(
     `[run] instance=${req.instance} user=${userId} day=${req.day} counted=${first} score=${score}`,

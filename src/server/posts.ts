@@ -9,7 +9,7 @@ import {
   glitchDay,
   utcDay,
 } from './calendar.ts'
-import {pinPrompt} from './comments.ts'
+import {introOn, livePostKey, pinPrompt} from './comments.ts'
 import {brokenNames} from './repair.ts'
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -29,7 +29,6 @@ const months = [
 ]
 
 const postKey = (day: number): string => `day:${day}:post`
-const livePostKey = 'live:post'
 const LIVE_TITLE = "Kompyouter Daily Boot: today's boot, every day"
 
 export function postTitle(day: number, number: number): string {
@@ -80,8 +79,10 @@ export async function postToday(): Promise<{
 
 export async function postLive(): Promise<{url: string; created: boolean}> {
   const existing = (await redis.get(livePostKey)) as T3 | undefined
-  if (existing)
+  if (existing) {
+    await introOn(existing)
     return {url: (await reddit.getPostById(existing)).url, created: false}
+  }
   const post = await reddit.submitCustomPost({
     subredditName: context.subredditName,
     title: LIVE_TITLE,
@@ -89,5 +90,6 @@ export async function postLive(): Promise<{url: string; created: boolean}> {
   })
   await redis.set(livePostKey, post.id)
   await post.sticky(2)
+  await introOn(post.id)
   return {url: post.url, created: true}
 }
