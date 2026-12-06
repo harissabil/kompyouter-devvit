@@ -2,6 +2,7 @@
 set -e
 cd "$(dirname "$0")/.."
 build="$(pwd)/../../kompyouter-daily/app/webApp/build/dist/wasmJs/productionExecutable"
+git -C "$build/../../../../../.." log -1 --format='Built from Kompyouter reddit-daily %h (%cs)' > game-build.txt
 rm -f public/game/*.wasm public/game/*.wasm.gz public/game/webApp*.js
 script="webApp.$(md5sum "$build"/webApp.js | cut -c1-12).js"
 cp "$build"/webApp.js "public/game/$script"
