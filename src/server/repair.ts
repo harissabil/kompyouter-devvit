@@ -91,6 +91,9 @@ const testGames = [
   'Sweep',
   'CacheCatch',
   'Defrag',
+  'SameList',
+  'FindTheBug',
+  'LoopCount',
 ]
 
 export async function testGame(): Promise<string | null> {
