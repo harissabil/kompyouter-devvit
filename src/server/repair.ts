@@ -33,9 +33,9 @@ export async function cycleTestBreak(day: number): Promise<string> {
 const fixersKey = (day: number): string => `day:${day}:fixers`
 
 export function brokenNames(breaks: Break[]): string {
-  return breaks
-    .map(({district}) => districtNames[district] ?? district)
-    .join(' and ')
+  const names = breaks.map(({district}) => districtNames[district] ?? district)
+  const last = names.pop()
+  return names.length > 0 ? `${names.join(', ')} and ${last}` : (last ?? '')
 }
 
 export async function repairOf(day: number): Promise<Repair> {

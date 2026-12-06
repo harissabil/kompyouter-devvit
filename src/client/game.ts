@@ -143,7 +143,9 @@ function showRepair(today: Today, repair: Repair, added: number): void {
   const indexes = today.breaks.map(item => districtKeys.indexOf(item.district))
   byId('repair').classList.toggle('hidden', indexes.length === 0)
   byId('repair-name').textContent =
-    `${indexes.map(index => districtTitles[index]).join(' and ')} repaired`
+    indexes.length > 2
+      ? `${indexes.length} districts repaired`
+      : `${indexes.map(index => districtTitles[index]).join(' and ')} repaired`
   byId('repair-added').textContent =
     added > 0 ? `you added ${added}%` : `${repair.percent}%`
   const fill = byId('repair-fill')

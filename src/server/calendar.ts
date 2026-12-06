@@ -40,7 +40,13 @@ const brutal: Difficulty = {
   percent: 150,
   breaks: 2,
 }
-const week = [brutal, warmBoot, normal, normal, hard, hard, harder]
+export const glitchDay: Difficulty = {
+  name: 'Glitch Day',
+  steps: [3, 3, 4, 4, 5],
+  percent: 130,
+  breaks: 4,
+}
+const week = [brutal, warmBoot, normal, normal, hard, glitchDay, harder]
 
 export function difficultyOf(day: number): Difficulty {
   return week[(day + 4) % 7] ?? normal

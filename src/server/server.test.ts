@@ -484,3 +484,23 @@ test('with no votes yesterday there is no bonus', async () => {
   assert.equal((await get<Today>(Endpoint.Today)).bonus, null)
   assert.equal((await post<FoundRsp>(Endpoint.Found, {won: true})).bonus, null)
 })
+
+test('Friday is Glitch Day: every district with a fair twist breaks and the title says so', () => {
+  const friday = 20798
+  assert.equal(new Date(friday * 86_400_000).getUTCDay(), 5)
+  assert.deepEqual(
+    breaksOf(friday).map(item => item.district),
+    ['SiliconStreet', 'OsDiner', 'NetworkDocks', 'MemoryLane'],
+  )
+  assert.equal(postTitle(friday, 6), 'Daily Boot #6 · Fri, Dec 11 · Glitch Day')
+  assert.match(postTitle(friday - 1, 5), /· Glitch broke \S/)
+  for (const day of [
+    friday - 5,
+    friday - 4,
+    friday - 3,
+    friday - 2,
+    friday - 1,
+    friday + 1,
+  ])
+    assert.ok(breaksOf(day).length <= 2)
+})

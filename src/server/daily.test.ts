@@ -8,10 +8,10 @@ const sunday = FIRST_DAY
 const monday = FIRST_DAY + 1
 const tuesday = FIRST_DAY + 2
 
-test('the week runs from a warm Monday to a brutal Sunday', () => {
+test('the week runs from a warm Monday to a brutal Sunday, with Glitch Day on Friday', () => {
   assert.deepEqual(
     [0, 1, 2, 3, 4, 5, 6].map(offset => difficultyOf(sunday + offset).name),
-    ['Brutal', 'Warm boot', 'Normal', 'Normal', 'Hard', 'Hard', 'Harder'],
+    ['Brutal', 'Warm boot', 'Normal', 'Normal', 'Hard', 'Glitch Day', 'Harder'],
   )
 })
 
