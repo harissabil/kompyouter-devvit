@@ -24,6 +24,7 @@ import {commentScore} from './comments.ts'
 import {board, resetRun, submitRun, today} from './daily.ts'
 import {postLive, postToday} from './posts.ts'
 import {cycleTestBreak, cycleTestGame} from './repair.ts'
+import {writeWiki} from './subreddit.ts'
 
 type AnyRsp =
   | Today
@@ -114,6 +115,15 @@ async function route(
         }
         break
       }
+      case Endpoint.OnMenuWiki:
+        await writeWiki()
+        rsp = {
+          showToast: {
+            text: 'The terms and privacy pages are written.',
+            appearance: 'success',
+          },
+        }
+        break
       case Endpoint.OnMenuTestBonus:
         rsp = {
           showToast: {
