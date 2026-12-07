@@ -9,7 +9,7 @@ import {
   glitchDay,
   utcDay,
 } from './calendar.ts'
-import {introOn, livePostKey, pinPrompt} from './comments.ts'
+import {INTRO, introOn, livePostKey, pinPrompt} from './comments.ts'
 import {brokenNames} from './repair.ts'
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -92,7 +92,7 @@ export async function postLive(): Promise<{url: string; created: boolean}> {
   return {url: post.url, created: true}
 }
 
-export async function tidyLive(): Promise<T3[]> {
+export async function tidyLive(): Promise<string[]> {
   const live = (await redis.get(livePostKey)) as T3 | undefined
   if (!live) return []
   const author = (await reddit.getPostById(live)).authorId
@@ -108,8 +108,18 @@ export async function tidyLive(): Promise<T3[]> {
       !post.removed,
   )
   for (const post of duplicates) await post.remove()
-  await introOn(live)
-  return duplicates.map(post => post.id)
+  const intro = await introOn(live)
+  const staleIntros = (
+    await reddit.getComments({postId: live, limit: 100}).all()
+  ).filter(
+    comment =>
+      comment.id !== intro &&
+      comment.body === INTRO &&
+      comment.authorId === author &&
+      !comment.removed,
+  )
+  for (const comment of staleIntros) await comment.remove()
+  return [...duplicates.map(post => post.id), ...staleIntros.map(c => c.id)]
 }
 
 const UNPIN_DAYS = 7

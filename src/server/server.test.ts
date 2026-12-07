@@ -49,6 +49,26 @@ type Listed = {
 }
 let listed: Listed[] = []
 const pinned = new Set<string>()
+type Threaded = {
+  id: string
+  body: string
+  authorId: string
+  removed: boolean
+  remove: () => Promise<void>
+}
+let threaded: Threaded[] = []
+const thread = (id: string, body: string, authorId = 't2_app'): Threaded => {
+  const entry: Threaded = {
+    id,
+    body,
+    authorId,
+    removed: false,
+    remove: async () => {
+      entry.removed = true
+    },
+  }
+  return entry
+}
 const LIVE = "Kompyouter Daily Boot: today's boot, every day"
 const listing = (id: string, title: string, authorId = 't2_app'): Listed => {
   const entry: Listed = {
@@ -173,6 +193,7 @@ before(async () => {
       },
     }),
     getNewPosts: () => ({all: async () => listed}),
+    getComments: () => ({all: async () => threaded}),
   })
   server = createServer(async (req, rsp) => {
     await runWithContext(
@@ -202,6 +223,7 @@ beforeEach(() => {
   comments.length = 0
   posts.length = 0
   listed = []
+  threaded = []
   pinned.clear()
   strings.clear()
   hashes.clear()
@@ -474,6 +496,21 @@ test('an upgrade removes duplicate always-today posts and keeps the live one, th
       comment => comment.runAs === 'APP' && comment.id === 't3_post1',
     ).length,
     1,
+  )
+})
+
+test('an upgrade removes stale intros on the always-today post and keeps the current one and other comments', async () => {
+  await post(Endpoint.OnMenuLivePost, {})
+  threaded = [
+    thread('t1_old', INTRO),
+    thread('t1_1', INTRO),
+    thread('t1_score', 'u/ada · Daily Boot #1 · 900 · ✓✓✓✓✓'),
+    thread('t1_player', INTRO, 't2_ada'),
+  ]
+  await post(Endpoint.OnAppUpgrade, {})
+  assert.deepEqual(
+    threaded.filter(entry => entry.removed).map(entry => entry.id),
+    ['t1_old'],
   )
 })
 
