@@ -354,11 +354,19 @@
   font-size: 22px;
   line-height: 1.05;
 }
-.learned-line {
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 1.2;
-  margin-top: 2px;
+.learned-line,
+.learned-life {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.25;
+  margin-top: 3px;
+}
+.learned-line code {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+}
+.learned-life {
+  color: #5a5466;
 }
 .grid {
   margin-top: 16px;
@@ -383,7 +391,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 6px 8px;
+  padding: 12px 4px 8px;
 }
 .card .tile-number {
   width: 50px;
@@ -395,10 +403,11 @@
   align-self: stretch;
   background: #fff6dd;
   border-radius: 6px;
-  padding: 1px 5px;
+  padding: 1px 3px;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.1;
+  text-align: center;
 }
 .card.missing {
   background: transparent;
@@ -548,13 +557,6 @@
 .chip.bug {
   background: #ff3fa4;
   color: #fff6dd;
-}
-.was {
-  font-size: 0.9em;
-  color: #cfc8dc;
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-  margin: 0 4px 0 3px;
 }
 #plant-code {
   font-size: 34px;

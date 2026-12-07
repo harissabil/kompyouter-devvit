@@ -101,6 +101,7 @@ const testGames = [
   'SameList',
   'FindTheBug',
   'LoopCount',
+  'MissingPiece',
 ]
 
 export async function testGame(): Promise<string | null> {

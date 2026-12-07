@@ -37,7 +37,13 @@ const instance = Math.random().toString(36).slice(2, 8)
 const placeColors = ['#FFD23F', '#D9D9E3', '#E8A15A']
 let games: string[] = []
 let board: Board | null = null
-type Card = {number: number; title: string; line: string; district: string}
+type Card = {
+  number: number
+  title: string
+  explanation: string
+  inRealLife: string
+  district: string
+}
 let cards: {today: Card; all: Card[]} | null = null
 let owned: number[] = []
 
@@ -172,7 +178,24 @@ function showLearned(isNew: boolean): void {
   byId('learned-head').textContent =
     `TODAY YOU LEARNED · CARD ${Math.max(owned.length, 1)} OF ${cards?.all.length ?? 0}`
   byId('learned-title').textContent = card.title
-  byId('learned-line').textContent = card.line
+  byId('learned-line').replaceChildren(...richText(card.explanation))
+  byId('learned-life').replaceChildren(
+    element('b', '', 'In real life: '),
+    card.inRealLife,
+  )
+}
+
+function richText(text: string): (string | HTMLElement)[] {
+  return text
+    .split(/(\*\*[^*]+\*\*|`[^`]+`)/)
+    .filter(part => part !== '')
+    .map(part =>
+      part.startsWith('**')
+        ? element('b', '', part.slice(2, -2))
+        : part.startsWith('`')
+          ? element('code', '', part.slice(1, -1))
+          : part,
+    )
 }
 
 function showCards(): void {

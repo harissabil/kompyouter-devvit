@@ -13,7 +13,7 @@ type BugToken = {text: string; slot?: number}
 type BugLine = {indent: number; tokens: BugToken[]}
 type BugChip = {slot: number; pieces: string[]}
 type BugProgram = {lines: BugLine[]; chips: BugChip[]}
-type Mark = {kind: 'tap' | 'picked' | 'bug'; text?: string; was?: string}
+type Mark = {kind: 'tap' | 'picked' | 'bug'; text?: string}
 type Planting = {
   program: number
   chip: number | null
@@ -27,12 +27,6 @@ let bonus: Bonus | null = null
 let planting: Planting = {program: 0, chip: null, piece: null, sent: false}
 let show: (layer: string) => void = () => {}
 
-function original(program: BugProgram, slot: number): string {
-  for (const line of program.lines)
-    for (const token of line.tokens) if (token.slot === slot) return token.text
-  return ''
-}
-
 function bugMark(plant: BugPlant): {program: BugProgram; mark: Mark} | null {
   const program = catalog[plant.program]
   const piece = program?.chips.find(chip => chip.slot === plant.chip)?.pieces[
@@ -41,7 +35,7 @@ function bugMark(plant: BugPlant): {program: BugProgram; mark: Mark} | null {
   if (!program || piece === undefined) return null
   return {
     program,
-    mark: {kind: 'bug', text: piece, was: original(program, plant.chip)},
+    mark: {kind: 'bug', text: piece},
   }
 }
 
@@ -69,7 +63,6 @@ function codeBlock(
       if (mark.kind !== 'bug' && onChip)
         chip.addEventListener('click', () => onChip(slot))
       block.append(chip)
-      if (mark.was) block.append(element('span', 'was', mark.was.trim()))
     }
   })
   return block
@@ -149,9 +142,7 @@ function showPlant(): void {
       planting.piece === null ? undefined : chosen.pieces[planting.piece]
     marks.set(
       chosen.slot,
-      piece === undefined
-        ? {kind: 'picked'}
-        : {kind: 'bug', text: piece, was: original(program, chosen.slot)},
+      piece === undefined ? {kind: 'picked'} : {kind: 'bug', text: piece},
     )
   }
   byId('plant-step').textContent = planting.sent
