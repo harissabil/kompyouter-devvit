@@ -179,10 +179,10 @@ function showCards(): void {
   const all = cards?.all ?? []
   byId('cards-count').textContent =
     `${owned.length} of ${all.length} · one new card each day you play`
+  const mine = all.filter(card => owned.includes(card.number))
+  const missing = all.length - mine.length
   byId('cards-grid').replaceChildren(
-    ...all.map(card => {
-      if (!owned.includes(card.number))
-        return element('div', 'card missing', '?')
+    ...mine.map(card => {
       const tile = element('div', 'card')
       tile.style.background = cardColor(card)
       tile.append(
@@ -191,6 +191,7 @@ function showCards(): void {
       )
       return tile
     }),
+    ...Array.from({length: missing}, () => element('div', 'card missing', '?')),
   )
   showOnly('cards')
 }
