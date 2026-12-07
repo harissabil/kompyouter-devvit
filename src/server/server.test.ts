@@ -339,8 +339,22 @@ test("an old post shows its own day as ended and points to today's post", async 
 
 test('the score comment reads like the spec', () => {
   assert.equal(
-    scoreLine(12, [480, 410, 0, 455, 495], 1840, 4),
-    'Daily Boot #12 · 1,840 · ✓✓✗✓✓ · streak 4',
+    scoreLine('ada', 12, [480, 410, 0, 455, 495], 1840, 4),
+    'u/ada · Daily Boot #12 · 1,840 · ✓✓✗✓✓ · streak 4',
+  )
+  assert.equal(
+    scoreLine(undefined, 3, [480, 0, 0, 0, 0], 480, 0),
+    'Daily Boot #3 · 480 · ✓✗✗✗✗',
+  )
+})
+
+test('a posted score names the player first and is posted as the player', async () => {
+  await run(false)
+  await post(Endpoint.Comment, {})
+  const score = comments.find(comment => comment.runAs === 'USER')
+  assert.match(
+    score?.text ?? '',
+    /^u\/ada · Daily Boot #1 · [\d,]+ · [✓✗]{5} · streak 1$/,
   )
 })
 

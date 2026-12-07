@@ -57,6 +57,7 @@ export async function promptFor(day: number, postId: T3): Promise<T1> {
 }
 
 export function scoreLine(
+  name: string | undefined,
   boot: number,
   points: number[],
   score: number,
@@ -64,7 +65,8 @@ export function scoreLine(
 ): string {
   const marks = points.map(won => (won > 0 ? '✓' : '✗')).join('')
   const streakPart = streak > 0 ? ` · streak ${streak}` : ''
-  return `Daily Boot #${boot} · ${score.toLocaleString('en-US')} · ${marks}${streakPart}`
+  const namePart = name ? `u/${name} · ` : ''
+  return `${namePart}Daily Boot #${boot} · ${score.toLocaleString('en-US')} · ${marks}${streakPart}`
 }
 
 export async function commentScore(): Promise<CommentRsp> {
@@ -80,6 +82,7 @@ export async function commentScore(): Promise<CommentRsp> {
     await reddit.submitComment({
       id: await promptFor(day, postId),
       text: scoreLine(
+        context.username,
         await bootNumber(day),
         user.points,
         user.score,
