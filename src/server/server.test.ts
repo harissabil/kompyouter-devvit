@@ -32,6 +32,7 @@ import {onReq} from './server.ts'
 let server: Server
 let serverURL: string
 let player: Record<string, unknown> = {userId: 't2_ada', username: 'ada'}
+let failNextUserComment = false
 const strings = new Map<string, string>()
 const hashes = new Map<string, Map<string, string>>()
 const sorted = new Map<string, Map<string, number>>()
@@ -79,6 +80,8 @@ before(async () => {
         hash(key).set(field, value)
       return Object.keys(values).length
     },
+    hDel: async (key: string, fields: string[]) =>
+      fields.filter(field => hash(key).delete(field)).length,
     hSetNX: async (key: string, field: string, value: string) => {
       if (hash(key).has(field)) return 0
       hash(key).set(field, value)
@@ -120,6 +123,10 @@ before(async () => {
       text: string
       runAs?: string
     }) => {
+      if (options.runAs === 'USER' && failNextUserComment) {
+        failNextUserComment = false
+        throw new Error('reddit is down')
+      }
       comments.push(options)
       return {id: `t1_${comments.length}`, distinguish: async () => {}}
     },
@@ -170,6 +177,7 @@ beforeEach(() => {
   hashes.clear()
   sorted.clear()
   player = {userId: 't2_ada', username: 'ada'}
+  failNextUserComment = false
 })
 
 async function get<T>(endpoint: Endpoint): Promise<T> {
@@ -330,6 +338,22 @@ test('a score is commented once, after a counted run, as a reply to the pinned p
       ['t1_1', 'USER'],
     ],
   )
+  assert.equal((await get<Today>(Endpoint.Today)).you.commented, true)
+})
+
+test('a score comment that Reddit rejects can be tried again the same day', async () => {
+  await run(false)
+  failNextUserComment = true
+  const failed = await fetch(`${serverURL}/${Endpoint.Comment}`, {
+    method: 'POST',
+  })
+  assert.equal(failed.status, 500)
+  assert.equal((await get<Today>(Endpoint.Today)).you.commented, false)
+  assert.equal(
+    (await post<{posted: boolean}>(Endpoint.Comment, {})).posted,
+    true,
+  )
+  assert.equal(comments.filter(comment => comment.runAs === 'USER').length, 1)
   assert.equal((await get<Today>(Endpoint.Today)).you.commented, true)
 })
 

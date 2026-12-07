@@ -76,16 +76,20 @@ export async function commentScore(): Promise<CommentRsp> {
   if (user?.lastDay !== day) return {posted: false}
   if ((await redis.hSetNX(commentsKey(day), userId, '1')) !== 1)
     return {posted: false}
-  const prompt = await promptFor(day, postId)
-  await reddit.submitComment({
-    id: prompt,
-    text: scoreLine(
-      await bootNumber(day),
-      user.points,
-      user.score,
-      liveStreak(user, day),
-    ),
-    runAs: 'USER',
-  })
+  try {
+    await reddit.submitComment({
+      id: await promptFor(day, postId),
+      text: scoreLine(
+        await bootNumber(day),
+        user.points,
+        user.score,
+        liveStreak(user, day),
+      ),
+      runAs: 'USER',
+    })
+  } catch (err) {
+    await redis.hDel(commentsKey(day), [userId])
+    throw err
+  }
   return {posted: true}
 }
