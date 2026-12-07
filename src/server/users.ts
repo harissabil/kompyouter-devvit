@@ -39,3 +39,25 @@ export async function collect(userId: string, card: number): Promise<boolean> {
   if (!Number.isInteger(card) || card < 1 || card > CARD_COUNT) return false
   return (await redis.hSetNX(cardsKey(userId), `${card}`, '1')) === 1
 }
+
+const metKey = (userId: string): string => `user:${userId}:met`
+const GAME_NAME = /^[A-Za-z]{1,24}$/
+
+export async function metOf(userId: string): Promise<string[]> {
+  return Object.keys(await redis.hGetAll(metKey(userId)))
+}
+
+export async function meet(userId: string, games: unknown): Promise<void> {
+  if (!Array.isArray(games)) return
+  const names = games
+    .slice(0, 5)
+    .filter(
+      (game): game is string =>
+        typeof game === 'string' && GAME_NAME.test(game),
+    )
+  if (names.length > 0)
+    await redis.hSet(
+      metKey(userId),
+      Object.fromEntries(names.map(name => [name, '1'])),
+    )
+}

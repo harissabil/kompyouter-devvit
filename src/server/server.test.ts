@@ -364,6 +364,28 @@ test('a logged-out visitor is a fresh guest whose run and planted bug are not ke
   assert.equal((await get<Today>(Endpoint.Today)).you.guest, false)
 })
 
+test('the games a player has met are kept across runs, and junk names are ignored', async () => {
+  assert.deepEqual((await get<Today>(Endpoint.Today)).you.met, [])
+  await post(Endpoint.Run, {
+    day: utcDay(),
+    results: [],
+    games: ['Sweep', 'LoopCount', 42, 'not a game'],
+  })
+  await post(Endpoint.Run, {
+    day: utcDay(),
+    results: [],
+    games: ['Sweep', 'Defrag'],
+  })
+  assert.deepEqual((await get<Today>(Endpoint.Today)).you.met.sort(), [
+    'Defrag',
+    'LoopCount',
+    'Sweep',
+  ])
+  player = {}
+  await post(Endpoint.Run, {day: utcDay(), results: [], games: ['Firewall']})
+  assert.deepEqual((await get<Today>(Endpoint.Today)).you.met, [])
+})
+
 test('a score comment that Reddit rejects can be tried again the same day', async () => {
   await run(false)
   failNextUserComment = true

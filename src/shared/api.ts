@@ -31,6 +31,7 @@ export type Today = {
     rank: number | null
     commented: boolean
     cards: number[]
+    met: string[]
   }
 }
 
@@ -39,6 +40,7 @@ export type RunReq = {
   results: GameResult[]
   instance?: string
   card?: number
+  games?: unknown
 }
 
 export type RunRsp = {
