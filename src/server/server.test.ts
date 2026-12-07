@@ -341,6 +341,29 @@ test('a score is commented once, after a counted run, as a reply to the pinned p
   assert.equal((await get<Today>(Endpoint.Today)).you.commented, true)
 })
 
+test('a logged-out visitor is a fresh guest whose run and planted bug are not kept', async () => {
+  player = {}
+  const before = await get<Today>(Endpoint.Today)
+  assert.equal(before.you.guest, true)
+  assert.equal(before.you.fresh, true)
+  assert.deepEqual(before.you.cards, [])
+  const result = await run(true, 1)
+  assert.equal(result.counted, false)
+  assert.equal(result.rank, null)
+  assert.deepEqual(result.cards, [])
+  assert.equal(result.players, 0)
+  assert.equal(
+    (
+      await post<{planted: boolean}>(Endpoint.Plant, {
+        plant: {program: 0, chip: 0, piece: 0},
+      })
+    ).planted,
+    false,
+  )
+  player = {userId: 't2_ada', username: 'ada'}
+  assert.equal((await get<Today>(Endpoint.Today)).you.guest, false)
+})
+
 test('a score comment that Reddit rejects can be tried again the same day', async () => {
   await run(false)
   failNextUserComment = true

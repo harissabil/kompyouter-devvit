@@ -107,6 +107,7 @@ export async function today(): Promise<Today> {
     bonus: ended ? null : await bonusOf(day),
     bugs: await bugsOf(day),
     you: {
+      guest: userId === undefined,
       fresh: user === null,
       played,
       streak: liveStreak(user, day),

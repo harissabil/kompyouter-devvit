@@ -93,8 +93,9 @@ function showResult(today: Today, result: RunRsp): void {
   const standing = rank
     ? `#${rank} of ${number(players)} today`
     : `${number(players)} played today`
-  byId('result-rank').textContent =
-    counted || rank === null
+  byId('result-rank').textContent = today.you.guest
+    ? 'Log in to keep your score'
+    : counted || rank === null
       ? `${standing}${streak > 0 ? ` · streak ${streak}` : ''}`
       : `Practice run · ${standing}`
   const colors = districtKeys.map(
@@ -176,7 +177,9 @@ function showLearned(isNew: boolean): void {
   byId('learned-number').textContent = `${card.number}`
   byId('learned-new').classList.toggle('hidden', !isNew)
   byId('learned-head').textContent =
-    `TODAY YOU LEARNED · CARD ${Math.max(owned.length, 1)} OF ${cards?.all.length ?? 0}`
+    owned.length > 0
+      ? `TODAY YOU LEARNED · CARD ${owned.length} OF ${cards?.all.length ?? 0}`
+      : 'TODAY YOU LEARNED'
   byId('learned-title').textContent = card.title
   byId('learned-line').replaceChildren(...richText(card.explanation))
   byId('learned-life').replaceChildren(
@@ -241,6 +244,7 @@ function boardRow(row: BoardRow, unit: string): HTMLElement {
 function showBoard(tab: 'today' | 'streaks'): void {
   byId('tab-today').classList.toggle('on', tab === 'today')
   byId('tab-streaks').classList.toggle('on', tab === 'streaks')
+  byId('board-rows').classList.toggle('hidden', !board)
   if (!board) return
   const rows = tab === 'today' ? board.today : board.streaks
   const you = tab === 'today' ? board.youToday : board.youStreak

@@ -24,6 +24,7 @@ type Planting = {
 let catalog: BugProgram[] = []
 let bugs: Bugs = {candidates: [], voted: null, planted: false}
 let bonus: Bonus | null = null
+let guest = false
 let planting: Planting = {program: 0, chip: null, piece: null, sent: false}
 let show: (layer: string) => void = () => {}
 
@@ -84,14 +85,14 @@ function candidateCard(candidate: Candidate): HTMLElement | null {
   code.prepend(element('div', 'planter', `bug by u/${candidate.name}`))
   const vote = element(
     'div',
-    `vote${mine ? ' on' : ''}${bugs.voted ? ' locked' : ''}`,
+    `vote${mine ? ' on' : ''}${bugs.voted || guest ? ' locked' : ''}`,
   )
   vote.append(
     element('span', 'arrow'),
     element('span', 'count', `${candidate.votes}`),
   )
   vote.addEventListener('click', async () => {
-    if (bugs.voted) return
+    if (bugs.voted || guest) return
     bugs = (await getJson<VoteRsp>('/api/bug/vote', {id: candidate.id})).bugs
     showBugs()
   })
@@ -117,8 +118,9 @@ export function showBugs(): void {
     const card = candidateCard(candidate)
     return card ? [card] : []
   })
-  byId('vote-caption').textContent =
-    cards.length === 0
+  byId('vote-caption').textContent = guest
+    ? 'Log in to vote and plant bugs.'
+    : cards.length === 0
       ? 'No bugs to vote on yet. Plant the first one!'
       : bugs.voted
         ? 'Thanks for voting. The winner runs tomorrow.'
@@ -127,6 +129,7 @@ export function showBugs(): void {
   const plant = byId('open-plant')
   plant.textContent = bugs.planted ? 'You planted a bug today' : 'Plant a bug'
   plant.classList.toggle('done', bugs.planted)
+  plant.classList.toggle('hidden', guest)
   show('bugs')
 }
 
@@ -194,12 +197,13 @@ function showPlant(): void {
 export function setCommunity(
   catalogJson: string,
   day: number,
-  today: {bugs: Bugs; bonus: Bonus | null},
+  today: {bugs: Bugs; bonus: Bonus | null; you: {guest: boolean}},
   showLayer: (layer: string) => void,
 ): void {
   catalog = JSON.parse(catalogJson) as BugProgram[]
   bugs = today.bugs
   bonus = today.bonus
+  guest = today.you.guest
   show = showLayer
   planting = {
     program: day % Math.max(catalog.length, 1),

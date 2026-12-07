@@ -21,6 +21,7 @@ export type Today = {
   bonus: Bonus | null
   bugs: Bugs
   you: {
+    guest: boolean
     fresh: boolean
     played: boolean
     streak: number
