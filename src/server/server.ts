@@ -22,7 +22,7 @@ import {foundBug, plantBug, seedTestBugs, voteBug} from './bugs.ts'
 import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, resetRun, submitRun, today} from './daily.ts'
-import {postLive, postToday, tidyLive} from './posts.ts'
+import {postLive, postToday, tidyLive, unpinDaily} from './posts.ts'
 import {cycleTestBreak, cycleTestGame} from './repair.ts'
 
 type AnyRsp =
@@ -148,7 +148,10 @@ async function route(
         break
       case Endpoint.OnAppUpgrade: {
         const removed = await tidyLive()
-        console.log(`[tidy] removed ${removed.join(',') || 'nothing'}`)
+        const unpinned = await unpinDaily()
+        console.log(
+          `[tidy] removed ${removed.join(',') || 'nothing'}, unpinned ${unpinned.join(',') || 'nothing'}`,
+        )
         rsp = {}
         break
       }

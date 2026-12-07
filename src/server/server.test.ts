@@ -48,6 +48,7 @@ type Listed = {
   remove: () => Promise<void>
 }
 let listed: Listed[] = []
+const pinned = new Set<string>()
 const LIVE = "Kompyouter Daily Boot: today's boot, every day"
 const listing = (id: string, title: string, authorId = 't2_app'): Listed => {
   const entry: Listed = {
@@ -166,6 +167,10 @@ before(async () => {
       id,
       url: `https://reddit.test/${id.slice(3)}`,
       authorId: 't2_app',
+      stickied: pinned.has(id),
+      unsticky: async () => {
+        pinned.delete(id)
+      },
     }),
     getNewPosts: () => ({all: async () => listed}),
   })
@@ -197,6 +202,7 @@ beforeEach(() => {
   comments.length = 0
   posts.length = 0
   listed = []
+  pinned.clear()
   strings.clear()
   hashes.clear()
   sorted.clear()
@@ -469,6 +475,25 @@ test('an upgrade removes duplicate always-today posts and keeps the live one, th
     ).length,
     1,
   )
+})
+
+test('the scheduler posts the day once and does not pin it', async () => {
+  await post(Endpoint.DailyPostTask, {})
+  await post(Endpoint.DailyPostTask, {})
+  assert.equal(posts.length, 1)
+  assert.equal(posts[0]?.stickied, undefined)
+  assert.equal(strings.get(`day:${utcDay()}:post`), 't3_post1')
+})
+
+test('an upgrade unpins the dated daily posts and keeps the always-today post pinned', async () => {
+  await post(Endpoint.OnMenuLivePost, {})
+  strings.set(`day:${utcDay() - 1}:post`, 't3_yesterday')
+  strings.set(`day:${utcDay()}:post`, 't3_today')
+  pinned.add('t3_yesterday')
+  pinned.add('t3_today')
+  await post(Endpoint.OnAppUpgrade, {})
+  assert.deepEqual([...pinned], [])
+  assert.equal(posts[0]?.stickied, 2)
 })
 
 test('a score comment that Reddit rejects can be tried again the same day', async () => {
