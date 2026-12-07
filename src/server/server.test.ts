@@ -28,7 +28,6 @@ import {gameMillis} from './daily.ts'
 import {postTitle} from './posts.ts'
 import {fixedLine, REPAIR_GOAL, repairOf} from './repair.ts'
 import {onReq} from './server.ts'
-import {PRIVACY, TERMS} from './subreddit.ts'
 
 let server: Server
 let serverURL: string
@@ -37,9 +36,6 @@ const strings = new Map<string, string>()
 const hashes = new Map<string, Map<string, string>>()
 const sorted = new Map<string, Map<string, number>>()
 const original = {...redis}
-const wiki = new Map<string, string>()
-const settings: unknown[] = []
-const pageLevels = new Map<string, number>()
 const originalReddit = {...reddit}
 const comments: {id: string; text: string; runAs?: string}[] = []
 const posts: {title: string; postData: unknown; stickied?: number}[] = []
@@ -141,26 +137,6 @@ before(async () => {
     getPostById: async (id: string) => ({
       id,
       url: `https://reddit.test/${id.slice(3)}`,
-    }),
-    getWikiPages: async () => [...wiki.keys()],
-    createWikiPage: async (options: {page: string; content: string}) => {
-      assert.ok(!wiki.has(options.page))
-      wiki.set(options.page, options.content)
-    },
-    updateWikiPage: async (options: {page: string; content: string}) => {
-      assert.ok(wiki.has(options.page))
-      wiki.set(options.page, options.content)
-    },
-    updateWikiPageSettings: async (options: {
-      page: string
-      permLevel: number
-    }) => {
-      pageLevels.set(options.page, options.permLevel)
-    },
-    getCurrentSubreddit: async () => ({
-      updateSettings: async (options: unknown) => {
-        settings.push(options)
-      },
     }),
   })
   server = createServer(async (req, rsp) => {
@@ -626,15 +602,4 @@ test('the always-today post is made once, pinned second with a three-line intro,
   assert.ok(
     comments.some(comment => comment.runAs === 'USER' && comment.id === 't1_1'),
   )
-})
-
-test('the wiki menu writes the terms and privacy pages, mods edit them, and nothing else in the settings changes', async () => {
-  wiki.set('privacy', 'old')
-  await post(Endpoint.OnMenuWiki, {})
-  await post(Endpoint.OnMenuWiki, {})
-  assert.equal(wiki.get('terms'), TERMS)
-  assert.equal(wiki.get('privacy'), PRIVACY)
-  assert.deepEqual([...pageLevels.values()], [1, 1])
-  assert.deepEqual(settings, [{wikiEnabled: true}, {wikiEnabled: true}])
-  for (const text of [TERMS, PRIVACY]) assert.ok(!/[;—]/.test(text))
 })

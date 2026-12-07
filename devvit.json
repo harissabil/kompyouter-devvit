@@ -38,13 +38,6 @@
         "forUserType": "moderator"
       },
       {
-        "label": "Write the terms and privacy pages",
-        "description": "Writes the terms and privacy wiki pages from the app's text.",
-        "location": "subreddit",
-        "endpoint": "/internal/on/menu/wiki",
-        "forUserType": "moderator"
-      },
-      {
         "label": "Reset my Daily Boot run",
         "description": "Test only: forget today's run for you.",
         "location": "subreddit",
