@@ -86,9 +86,7 @@
   },
   "permissions": {
     "reddit": {
-      "asUser": [
-        "SUBMIT_COMMENT"
-      ]
+      "asUser": ["SUBMIT_COMMENT"]
     }
   }
 }

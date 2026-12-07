@@ -1,80 +1,216 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Kompyouter Daily Boot</title>
-<script src="../report.js"></script>
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="../daily.css">
-<link rel="stylesheet" href="../game.css">
-<script src="../game.js" type="module"></script>
-</head>
-<body>
-<div id="compose"></div>
-<div id="loading" class="layer"><div class="stage panel">
-  <svg class="kompy" viewBox="0 0 300 300" width="220" height="220" aria-hidden="true">
-    <rect x="118" y="236" width="64" height="30" fill="#E9DFC7" stroke="#1A1423" stroke-width="8" stroke-linejoin="round"/>
-    <rect x="86" y="258" width="128" height="24" rx="12" fill="#E9DFC7" stroke="#1A1423" stroke-width="8"/>
-    <path d="M248 50 L274 64 V222 L248 238 Z" fill="#CFC2A0" stroke="#1A1423" stroke-width="8" stroke-linejoin="round"/>
-    <rect x="30" y="30" width="220" height="210" rx="34" fill="#E9DFC7" stroke="#1A1423" stroke-width="9"/>
-    <rect x="52" y="50" width="176" height="146" rx="24" fill="#A0F159" stroke="#1A1423" stroke-width="8"/>
-    <circle cx="70" cy="218" r="8" fill="#CFC2A0" stroke="#1A1423" stroke-width="5"/>
-    <circle cx="96" cy="218" r="8" fill="#CFC2A0" stroke="#1A1423" stroke-width="5"/>
-    <path d="M126 214 H170 M126 224 H170" stroke="#1A1423" stroke-width="5" stroke-linecap="round"/>
-    <rect x="204" y="212" width="24" height="12" rx="4" fill="#A0F159" stroke="#1A1423" stroke-width="5"/>
-    <ellipse cx="114" cy="112" rx="13" ry="17" fill="#1A1423"/>
-    <ellipse cx="166" cy="112" rx="13" ry="17" fill="#1A1423"/>
-    <circle cx="118" cy="105" r="4.5" fill="#FFFFFF"/>
-    <circle cx="170" cy="105" r="4.5" fill="#FFFFFF"/>
-    <path d="M110 148 Q140 172 170 148" fill="none" stroke="#1A1423" stroke-width="8" stroke-linecap="round"/>
-  </svg>
-  <div class="title">Kompyouter</div>
-  <div class="bar"><div id="progress"></div></div>
-  <div class="note">Booting up…</div>
-</div></div>
-<div id="result" class="layer hidden"><div class="stage panel">
-  <div id="result-day" class="caption"></div>
-  <div id="result-score" class="big"></div>
-  <div id="result-rank" class="subline"></div>
-  <div id="result-games" class="sheet"></div>
-  <div id="repair" class="repair hidden"><div class="repair-text"><span id="repair-name"></span><span id="repair-added"></span></div><div class="repair-bar"><div id="repair-fill"></div></div></div>
-  <div id="learned" class="learned hidden"><div id="learned-tile" class="tile"><span id="learned-new" class="new hidden">NEW</span><span id="learned-number" class="tile-number"></span></div><div class="learned-text"><div id="learned-head" class="learned-head"></div><div id="learned-title" class="learned-title"></div><div id="learned-line" class="learned-line"></div></div></div>
-  <span id="comment" class="button hidden">Comment my score</span>
-  <div class="row"><span id="open-board" class="button cream">Leaderboard</span><span id="open-cards" class="button cream">Cards</span><span id="open-bugs" class="button cream">Bugs</span></div>
-  <div class="footline"><span id="next-boot"></span> · <a id="practice">Practice today's games</a></div>
-</div></div>
-<div id="board" class="layer hidden"><div class="stage panel">
-  <span id="close-board" class="back">‹</span>
-  <div class="heading">Leaderboard</div>
-  <div class="tabs"><span id="tab-today" class="tab on">Today</span><span id="tab-streaks" class="tab">Streaks</span></div>
-  <div id="board-rows" class="sheet rows"></div>
-  <div class="footline">Only your first run of the day counts.</div>
-</div></div>
-<div id="cards" class="layer hidden"><div class="stage panel">
-  <span id="close-cards" class="back">‹</span>
-  <div class="heading">Your cards</div>
-  <div id="cards-count" class="caption"></div>
-  <div id="cards-grid" class="grid"></div>
-</div></div>
-<div id="bugs" class="layer hidden"><div class="stage panel">
-  <span id="close-bugs" class="back">‹</span>
-  <div class="heading">Community bugs</div>
-  <div id="bonus" class="bonus hidden"><div class="bonus-text"><div id="bonus-by" class="bonus-by"></div><div id="bonus-found" class="bonus-found"></div></div><span id="play-bonus" class="button">Find it</span></div>
-  <div id="vote-caption" class="caption"></div>
-  <div id="candidates" class="candidates"></div>
-  <span id="open-plant" class="button cream plant-button">Plant a bug</span>
-</div></div>
-<div id="plant" class="layer hidden"><div class="stage panel">
-  <span id="close-plant" class="back">‹</span>
-  <div class="heading">Plant a bug</div>
-  <div id="plant-step" class="caption"></div>
-  <div id="plant-code" class="code"></div>
-  <div id="plant-pieces" class="pieces"></div>
-  <div class="row"><span id="plant-other" class="button cream">Other program</span><span id="plant-send" class="button hidden">Plant it</span></div>
-  <div class="footline">Bugs planted today go up for a vote tomorrow. The winner runs the day after as a bonus game.</div>
-</div></div>
-<script src="flag.js"></script>
-<script src="webApp.da5822f427c7.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    >
+    <title>Kompyouter Daily Boot</title>
+    <script src="../report.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="../daily.css">
+    <link rel="stylesheet" href="../game.css">
+    <script src="../game.js" type="module"></script>
+  </head>
+  <body>
+    <div id="compose"></div>
+    <div id="loading" class="layer">
+      <div class="stage panel">
+        <svg
+          class="kompy"
+          viewBox="0 0 300 300"
+          width="220"
+          height="220"
+          aria-hidden="true"
+        >
+          <rect
+            x="118"
+            y="236"
+            width="64"
+            height="30"
+            fill="#E9DFC7"
+            stroke="#1A1423"
+            stroke-width="8"
+            stroke-linejoin="round"
+          />
+          <rect
+            x="86"
+            y="258"
+            width="128"
+            height="24"
+            rx="12"
+            fill="#E9DFC7"
+            stroke="#1A1423"
+            stroke-width="8"
+          />
+          <path
+            d="M248 50 L274 64 V222 L248 238 Z"
+            fill="#CFC2A0"
+            stroke="#1A1423"
+            stroke-width="8"
+            stroke-linejoin="round"
+          />
+          <rect
+            x="30"
+            y="30"
+            width="220"
+            height="210"
+            rx="34"
+            fill="#E9DFC7"
+            stroke="#1A1423"
+            stroke-width="9"
+          />
+          <rect
+            x="52"
+            y="50"
+            width="176"
+            height="146"
+            rx="24"
+            fill="#A0F159"
+            stroke="#1A1423"
+            stroke-width="8"
+          />
+          <circle
+            cx="70"
+            cy="218"
+            r="8"
+            fill="#CFC2A0"
+            stroke="#1A1423"
+            stroke-width="5"
+          />
+          <circle
+            cx="96"
+            cy="218"
+            r="8"
+            fill="#CFC2A0"
+            stroke="#1A1423"
+            stroke-width="5"
+          />
+          <path
+            d="M126 214 H170 M126 224 H170"
+            stroke="#1A1423"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+          <rect
+            x="204"
+            y="212"
+            width="24"
+            height="12"
+            rx="4"
+            fill="#A0F159"
+            stroke="#1A1423"
+            stroke-width="5"
+          />
+          <ellipse cx="114" cy="112" rx="13" ry="17" fill="#1A1423" />
+          <ellipse cx="166" cy="112" rx="13" ry="17" fill="#1A1423" />
+          <circle cx="118" cy="105" r="4.5" fill="#FFFFFF" />
+          <circle cx="170" cy="105" r="4.5" fill="#FFFFFF" />
+          <path
+            d="M110 148 Q140 172 170 148"
+            fill="none"
+            stroke="#1A1423"
+            stroke-width="8"
+            stroke-linecap="round"
+          />
+        </svg>
+        <div class="title">Kompyouter</div>
+        <div class="bar"><div id="progress"></div></div>
+        <div class="note">Booting up…</div>
+      </div>
+    </div>
+    <div id="result" class="layer hidden">
+      <div class="stage panel">
+        <div id="result-day" class="caption"></div>
+        <div id="result-score" class="big"></div>
+        <div id="result-rank" class="subline"></div>
+        <div id="result-games" class="sheet"></div>
+        <div id="repair" class="repair hidden">
+          <div class="repair-text">
+            <span id="repair-name"></span><span id="repair-added"></span>
+          </div>
+          <div class="repair-bar"><div id="repair-fill"></div></div>
+        </div>
+        <div id="learned" class="learned hidden">
+          <div id="learned-tile" class="tile">
+            <span id="learned-new" class="new hidden">NEW</span
+            ><span id="learned-number" class="tile-number"></span>
+          </div>
+          <div class="learned-text">
+            <div id="learned-head" class="learned-head"></div>
+            <div id="learned-title" class="learned-title"></div>
+            <div id="learned-line" class="learned-line"></div>
+          </div>
+        </div>
+        <span id="comment" class="button hidden">Comment my score</span>
+        <div class="row">
+          <span id="open-board" class="button cream">Leaderboard</span
+          ><span id="open-cards" class="button cream">Cards</span
+          ><span id="open-bugs" class="button cream">Bugs</span>
+        </div>
+        <div class="footline">
+          <span id="next-boot"></span>
+          · <span id="practice" class="link">Practice today's games</span>
+        </div>
+      </div>
+    </div>
+    <div id="board" class="layer hidden">
+      <div class="stage panel">
+        <span id="close-board" class="back">‹</span>
+        <div class="heading">Leaderboard</div>
+        <div class="tabs">
+          <span id="tab-today" class="tab on">Today</span
+          ><span id="tab-streaks" class="tab">Streaks</span>
+        </div>
+        <div id="board-rows" class="sheet rows"></div>
+        <div class="footline">Only your first run of the day counts.</div>
+      </div>
+    </div>
+    <div id="cards" class="layer hidden">
+      <div class="stage panel">
+        <span id="close-cards" class="back">‹</span>
+        <div class="heading">Your cards</div>
+        <div id="cards-count" class="caption"></div>
+        <div id="cards-grid" class="grid"></div>
+      </div>
+    </div>
+    <div id="bugs" class="layer hidden">
+      <div class="stage panel">
+        <span id="close-bugs" class="back">‹</span>
+        <div class="heading">Community bugs</div>
+        <div id="bonus" class="bonus hidden">
+          <div class="bonus-text">
+            <div id="bonus-by" class="bonus-by"></div>
+            <div id="bonus-found" class="bonus-found"></div>
+          </div>
+          <span id="play-bonus" class="button">Find it</span>
+        </div>
+        <div id="vote-caption" class="caption"></div>
+        <div id="candidates" class="candidates"></div>
+        <span id="open-plant" class="button cream plant-button"
+          >Plant a bug</span
+        >
+      </div>
+    </div>
+    <div id="plant" class="layer hidden">
+      <div class="stage panel">
+        <span id="close-plant" class="back">‹</span>
+        <div class="heading">Plant a bug</div>
+        <div id="plant-step" class="caption"></div>
+        <div id="plant-code" class="code"></div>
+        <div id="plant-pieces" class="pieces"></div>
+        <div class="row">
+          <span id="plant-other" class="button cream">Other program</span
+          ><span id="plant-send" class="button hidden">Plant it</span>
+        </div>
+        <div class="footline">
+          Bugs planted today go up for a vote tomorrow. The winner runs the day
+          after as a bonus game.
+        </div>
+      </div>
+    </div>
+    <script src="flag.js"></script>
+    <script src="webApp.da5822f427c7.js"></script>
+  </body>
 </html>

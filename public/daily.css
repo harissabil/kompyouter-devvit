@@ -1,11 +1,67 @@
-@font-face { font-family: 'Lilita One'; src: url('game/composeResources/kompyouter.app.shared.generated.resources/font/lilita_one.ttf'); font-display: block; }
-@font-face { font-family: 'Baloo 2'; src: url('game/composeResources/kompyouter.app.shared.generated.resources/font/baloo_2.ttf'); font-display: block; font-weight: 400 800; }
-@font-face { font-family: 'VT323'; src: url('game/composeResources/kompyouter.app.shared.generated.resources/font/vt323.ttf'); font-display: block; }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #1F7A5C; color: #1A1423; font-family: 'Baloo 2', sans-serif; }
-.stage { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; }
-.button { display: inline-flex; justify-content: center; align-items: center; border: 6px solid #1A1423; border-radius: 22px; padding: 8px 30px 4px; box-shadow: 0 8px 0 #1A1423; font-family: 'Lilita One', sans-serif; color: #1A1423; background: #A0F159; cursor: pointer; user-select: none; transition: transform 90ms ease-out, box-shadow 90ms ease-out; }
-.button:active { transform: translateY(6px); box-shadow: 0 2px 0 #1A1423; }
-.button.cream { background: #FFF6DD; }
-.button.pink { background: #FF3FA4; color: #FFF6DD; }
-.hidden { display: none !important; }
+@font-face {
+  font-family: 'Lilita One';
+  src: url('game/composeResources/kompyouter.app.shared.generated.resources/font/lilita_one.ttf');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('game/composeResources/kompyouter.app.shared.generated.resources/font/baloo_2.ttf');
+  font-display: block;
+  font-weight: 400 800;
+}
+@font-face {
+  font-family: 'VT323';
+  src: url('game/composeResources/kompyouter.app.shared.generated.resources/font/vt323.ttf');
+  font-display: block;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1f7a5c;
+  color: #1a1423;
+  font-family: 'Baloo 2', sans-serif;
+}
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: 0 0;
+}
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 6px solid #1a1423;
+  border-radius: 22px;
+  padding: 8px 30px 4px;
+  box-shadow: 0 8px 0 #1a1423;
+  font-family: 'Lilita One', sans-serif;
+  color: #1a1423;
+  background: #a0f159;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out;
+}
+.button:active {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #1a1423;
+}
+.button.cream {
+  background: #fff6dd;
+}
+.button.pink {
+  background: #ff3fa4;
+  color: #fff6dd;
+}
+.hidden {
+  display: none !important;
+}
