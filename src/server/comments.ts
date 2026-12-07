@@ -12,7 +12,7 @@ export const INTRO = [
   "Fix the district Glitch broke together, then plant a bug and vote for tomorrow's bonus.",
 ].join('\n\n')
 export const livePostKey = 'live:post'
-const liveIntroKey = 'live:intro'
+const introKey = (postId: T3): string => `live:intro:${postId}`
 const promptKey = (day: number, postId: T3): string =>
   `day:${day}:prompt:${postId}`
 const commentsKey = (day: number): string => `day:${day}:comments`
@@ -38,7 +38,7 @@ export async function pinPrompt(day: number, postId: T3): Promise<T1> {
 }
 
 export async function introOn(postId: T3): Promise<T1> {
-  const existing = await redis.get(liveIntroKey)
+  const existing = await redis.get(introKey(postId))
   if (existing) return existing as T1
   const intro = await reddit.submitComment({
     id: postId,
@@ -46,7 +46,7 @@ export async function introOn(postId: T3): Promise<T1> {
     runAs: 'APP',
   })
   await intro.distinguish(true)
-  await redis.set(liveIntroKey, intro.id)
+  await redis.set(introKey(postId), intro.id)
   return intro.id
 }
 

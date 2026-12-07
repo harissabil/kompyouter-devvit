@@ -22,7 +22,7 @@ import {foundBug, plantBug, seedTestBugs, voteBug} from './bugs.ts'
 import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, resetRun, submitRun, today} from './daily.ts'
-import {postLive, postToday} from './posts.ts'
+import {postLive, postToday, tidyLive} from './posts.ts'
 import {cycleTestBreak, cycleTestGame} from './repair.ts'
 
 type AnyRsp =
@@ -146,6 +146,12 @@ async function route(
       case Endpoint.OnAppInstall:
         rsp = await routeAppInstall()
         break
+      case Endpoint.OnAppUpgrade: {
+        const removed = await tidyLive()
+        console.log(`[tidy] removed ${removed.join(',') || 'nothing'}`)
+        rsp = {}
+        break
+      }
       default:
         endpoint satisfies never
         rsp = {error: 'not found', status: 404}

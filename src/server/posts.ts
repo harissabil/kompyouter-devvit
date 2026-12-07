@@ -94,3 +94,23 @@ export async function postLive(): Promise<{url: string; created: boolean}> {
   await introOn(post.id)
   return {url: post.url, created: true}
 }
+
+export async function tidyLive(): Promise<T3[]> {
+  const live = (await redis.get(livePostKey)) as T3 | undefined
+  if (!live) return []
+  const author = (await reddit.getPostById(live)).authorId
+  const duplicates = (
+    await reddit
+      .getNewPosts({subredditName: context.subredditName, limit: 100})
+      .all()
+  ).filter(
+    post =>
+      post.id !== live &&
+      post.title === LIVE_TITLE &&
+      post.authorId === author &&
+      !post.removed,
+  )
+  for (const post of duplicates) await post.remove()
+  await introOn(live)
+  return duplicates.map(post => post.id)
+}

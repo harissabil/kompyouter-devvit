@@ -40,6 +40,27 @@ const original = {...redis}
 const originalReddit = {...reddit}
 const comments: {id: string; text: string; runAs?: string}[] = []
 const posts: {title: string; postData: unknown; stickied?: number}[] = []
+type Listed = {
+  id: string
+  title: string
+  authorId: string
+  removed: boolean
+  remove: () => Promise<void>
+}
+let listed: Listed[] = []
+const LIVE = "Kompyouter Daily Boot: today's boot, every day"
+const listing = (id: string, title: string, authorId = 't2_app'): Listed => {
+  const entry: Listed = {
+    id,
+    title,
+    authorId,
+    removed: false,
+    remove: async () => {
+      entry.removed = true
+    },
+  }
+  return entry
+}
 
 function hash(key: string): Map<string, string> {
   const found = hashes.get(key) ?? new Map<string, string>()
@@ -144,7 +165,9 @@ before(async () => {
     getPostById: async (id: string) => ({
       id,
       url: `https://reddit.test/${id.slice(3)}`,
+      authorId: 't2_app',
     }),
+    getNewPosts: () => ({all: async () => listed}),
   })
   server = createServer(async (req, rsp) => {
     await runWithContext(
@@ -173,6 +196,7 @@ after(async () => {
 beforeEach(() => {
   comments.length = 0
   posts.length = 0
+  listed = []
   strings.clear()
   hashes.clear()
   sorted.clear()
@@ -384,6 +408,53 @@ test('the games a player has met are kept across runs, and junk names are ignore
   player = {}
   await post(Endpoint.Run, {day: utcDay(), results: [], games: ['Firewall']})
   assert.deepEqual((await get<Today>(Endpoint.Today)).you.met, [])
+})
+
+test('a recreated always-today post gets its own intro, and score comments go under it', async () => {
+  await post(Endpoint.OnMenuLivePost, {})
+  strings.delete('live:post')
+  await post(Endpoint.OnMenuLivePost, {})
+  const intros = comments.filter(comment => comment.runAs === 'APP')
+  assert.deepEqual(
+    intros.map(comment => comment.id),
+    ['t3_post1', 't3_post2'],
+  )
+  player = {
+    userId: 't2_ada',
+    username: 'ada',
+    postId: 't3_post2',
+    postData: {live: true},
+  }
+  await run(true)
+  await post(Endpoint.Comment, {})
+  const score = comments.find(comment => comment.runAs === 'USER')
+  assert.equal(score?.id, 't1_2')
+})
+
+test('an upgrade removes duplicate always-today posts and keeps the live one, the daily posts and players posts', async () => {
+  await post(Endpoint.OnMenuLivePost, {})
+  listed = [
+    listing('t3_post1', LIVE),
+    listing('t3_old1', LIVE),
+    listing('t3_old2', LIVE),
+    listing(
+      't3_daily',
+      'Daily Boot #1 · Mon, Dec 7 · Glitch broke Memory Lane',
+    ),
+    listing('t3_player', LIVE, 't2_ada'),
+  ]
+  await post(Endpoint.OnAppUpgrade, {})
+  await post(Endpoint.OnAppUpgrade, {})
+  assert.deepEqual(
+    listed.filter(entry => entry.removed).map(entry => entry.id),
+    ['t3_old1', 't3_old2'],
+  )
+  assert.equal(
+    comments.filter(
+      comment => comment.runAs === 'APP' && comment.id === 't3_post1',
+    ).length,
+    1,
+  )
 })
 
 test('a score comment that Reddit rejects can be tried again the same day', async () => {
