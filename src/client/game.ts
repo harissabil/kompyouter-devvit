@@ -446,7 +446,7 @@ byId('close-cards').addEventListener('click', () => {
   if (!closeDetail()) showOnly('result')
 })
 byId('card-detail').addEventListener('click', event => {
-  if (event.target === event.currentTarget) closeDetail()
+  if (!byId('card-detail-body').contains(event.target as Node)) closeDetail()
 })
 addEventListener('keydown', event => {
   if (event.key === 'Escape') closeDetail()
