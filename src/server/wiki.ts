@@ -10,6 +10,7 @@ The game keeps only what it needs to run the daily boot. Everything is stored in
 - Each day's counted run: your score and which of the five games you won.
 - Your streak, your best score and the cards you collected.
 - Which games you have played before, so their hints show only the first time.
+- Whether you turned the sound off.
 - The bugs you plant, the bug you vote for, and whether you found the bonus bug.
 - Daily totals, such as how many players won each game and how much of a district was repaired.
 

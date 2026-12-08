@@ -25,6 +25,7 @@ import {
   liveStreak,
   meet,
   metOf,
+  mutedOf,
   readUser,
   userKey,
 } from './users.ts'
@@ -131,6 +132,7 @@ export async function today(): Promise<Today> {
       commented: userId ? await hasCommented(day, userId) : false,
       cards: userId ? await cardsOf(userId) : [],
       met: userId ? await metOf(userId) : [],
+      muted: userId ? await mutedOf(userId) : false,
     },
   }
 }

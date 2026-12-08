@@ -1,4 +1,4 @@
-import {redis} from '@devvit/web/server'
+import {context, redis} from '@devvit/web/server'
 
 export const userKey = (userId: string): string => `user:${userId}`
 
@@ -38,6 +38,20 @@ export async function cardsOf(userId: string): Promise<number[]> {
 export async function collect(userId: string, card: number): Promise<boolean> {
   if (!Number.isInteger(card) || card < 1 || card > CARD_COUNT) return false
   return (await redis.hSetNX(cardsKey(userId), `${card}`, '1')) === 1
+}
+
+const mutedKey = (userId: string): string => `user:${userId}:muted`
+
+export async function mutedOf(userId: string): Promise<boolean> {
+  return (await redis.get(mutedKey(userId))) === '1'
+}
+
+export async function mute(muted: unknown): Promise<{muted: boolean}> {
+  const userId = context.userId
+  if (!userId || typeof muted !== 'boolean') return {muted: false}
+  if (muted) await redis.set(mutedKey(userId), '1')
+  else await redis.del(mutedKey(userId))
+  return {muted}
 }
 
 const metKey = (userId: string): string => `user:${userId}:met`

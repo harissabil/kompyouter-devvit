@@ -26,6 +26,7 @@ type Kompyouter = {
   kompyouterBonusFinished: (won: boolean) => void
   kompyouterStart?: () => void
   kompyouterBonus?: () => void
+  kompyouterMute?: (muted: boolean) => void
   kompyouterOpen?: string
 }
 
@@ -47,6 +48,19 @@ for (const stage of document.querySelectorAll<HTMLElement>('.stage'))
   fitStage(stage, 440, 880)
 
 const todayLoad = loadToday()
+
+const muteButton = byId('mute')
+void todayLoad.then(today => {
+  const show = (muted: boolean): void =>
+    muteButton.setAttribute('aria-pressed', `${muted}`)
+  show(today.you.muted)
+  muteButton.addEventListener('click', () => {
+    const muted = muteButton.getAttribute('aria-pressed') !== 'true'
+    show(muted)
+    page.kompyouterMute?.(muted)
+    if (!today.you.guest) void getJson('/api/mute', {muted})
+  })
+})
 
 type GameFile = {path: string; size: number; plain: number}
 type Loading = {kompyouterLoaded: number; kompyouterGzip: boolean}

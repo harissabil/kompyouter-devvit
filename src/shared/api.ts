@@ -31,6 +31,7 @@ export type Today = {
     commented: boolean
     cards: number[]
     met: string[]
+    muted: boolean
   }
 }
 
@@ -101,6 +102,7 @@ export const Endpoint = {
   Plant: 'api/bug/plant',
   Vote: 'api/bug/vote',
   Found: 'api/bug/found',
+  Mute: 'api/mute',
   OnAppInstall: 'internal/on/app/install',
   OnAppUpgrade: 'internal/on/app/upgrade',
   OnMenuNewPost: 'internal/on/menu/new-post',
@@ -116,6 +118,7 @@ export const EndpointMethod = {
   [Endpoint.Plant]: 'POST',
   [Endpoint.Vote]: 'POST',
   [Endpoint.Found]: 'POST',
+  [Endpoint.Mute]: 'POST',
   [Endpoint.OnAppInstall]: 'POST',
   [Endpoint.OnAppUpgrade]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',

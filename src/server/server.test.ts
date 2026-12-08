@@ -462,6 +462,19 @@ test('the games a player has met are kept across runs, and junk names are ignore
   assert.deepEqual((await get<Today>(Endpoint.Today)).you.met, [])
 })
 
+test('mute is saved per player, only as a true or false, and guests stay unmuted', async () => {
+  assert.equal((await get<Today>(Endpoint.Today)).you.muted, false)
+  await post(Endpoint.Mute, {muted: true})
+  assert.equal((await get<Today>(Endpoint.Today)).you.muted, true)
+  await post(Endpoint.Mute, {muted: 'yes'})
+  assert.equal((await get<Today>(Endpoint.Today)).you.muted, true)
+  await post(Endpoint.Mute, {muted: false})
+  assert.equal((await get<Today>(Endpoint.Today)).you.muted, false)
+  player = {}
+  await post(Endpoint.Mute, {muted: true})
+  assert.equal((await get<Today>(Endpoint.Today)).you.muted, false)
+})
+
 test('a recreated always-today post gets its own intro, and score comments go under it', async () => {
   await post(Endpoint.OnMenuLivePost, {})
   strings.delete('live:post')

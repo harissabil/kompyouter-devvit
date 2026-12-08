@@ -23,6 +23,7 @@ import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, submitRun, today} from './daily.ts'
 import {postLive, postToday, tidyLive, unpinDaily} from './posts.ts'
+import {mute} from './users.ts'
 import {writePrivacy} from './wiki.ts'
 
 type AnyRsp =
@@ -88,6 +89,9 @@ async function route(
           utcDay(),
           (await readJson<{won: unknown}>(reqMsg)).won,
         )
+        break
+      case Endpoint.Mute:
+        rsp = await mute((await readJson<{muted: unknown}>(reqMsg)).muted)
         break
       case Endpoint.Board:
         rsp = await board()
