@@ -31,6 +31,7 @@ type Kompyouter = {
   kompyouterBonus?: () => void
   kompyouterMute?: (muted: boolean) => void
   kompyouterMenu?: (menu: boolean) => void
+  kompyouterCardArt?: (number: number) => string
   kompyouterOpen?: string
 }
 
@@ -230,11 +231,32 @@ function cardColor(card: Card): string {
   return districtColors[districtKeys.indexOf(card.district)] ?? ''
 }
 
-function learnedBlock(card: Card, head: string, isNew: boolean): HTMLElement[] {
+function numberTile(card: Card, isNew: boolean): HTMLElement {
   const tile = element('div', 'tile')
   tile.style.background = cardColor(card)
   if (isNew) tile.append(element('span', 'new', 'NEW'))
   tile.append(element('span', 'tile-number', `${card.number}`))
+  return tile
+}
+
+const cardArts = new Map<number, string>()
+
+function cardArt(card: Card): HTMLElement {
+  const source =
+    cardArts.get(card.number) ?? page.kompyouterCardArt?.(card.number) ?? ''
+  cardArts.set(card.number, source)
+  const image = document.createElement('img')
+  image.className = 'card-art'
+  image.alt = ''
+  image.src = source
+  return image
+}
+
+function learnedBlock(
+  art: HTMLElement,
+  card: Card,
+  head: string,
+): HTMLElement[] {
   const line = element('div', 'learned-line')
   line.append(...richText(card.explanation))
   const life = element('div', 'learned-life')
@@ -246,7 +268,7 @@ function learnedBlock(card: Card, head: string, isNew: boolean): HTMLElement[] {
     line,
     life,
   )
-  return [tile, text]
+  return [art, text]
 }
 
 function showLearned(isNew: boolean): void {
@@ -258,11 +280,16 @@ function showLearned(isNew: boolean): void {
     owned.length > 0
       ? `TODAY YOU LEARNED · CARD ${owned.length} OF ${cards?.all.length ?? 0}`
       : 'TODAY YOU LEARNED'
-  learned.replaceChildren(...learnedBlock(card, head, isNew))
+  learned.replaceChildren(...learnedBlock(numberTile(card, isNew), card, head))
 }
 
 function showDetail(children: HTMLElement[]): void {
-  byId('card-detail-body').replaceChildren(...children)
+  const close = element('span', 'back close')
+  close.setAttribute('aria-label', 'Close')
+  close.innerHTML =
+    '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" stroke="#1A1423" stroke-width="4" stroke-linecap="round"/></svg>'
+  close.addEventListener('click', closeDetail)
+  byId('card-detail-body').replaceChildren(close, ...children)
   byId('card-detail').classList.remove('hidden')
 }
 
@@ -309,18 +336,15 @@ function showCards(): void {
     ...mine.map(({card, boot}) => {
       const tile = element('div', 'card')
       tile.style.background = cardColor(card)
-      tile.append(
-        element('span', 'tile-number', `${card.number}`),
-        element('span', 'card-title', card.title),
-      )
+      tile.append(cardArt(card), element('span', 'card-title', card.title))
       tile.addEventListener('click', () =>
         showDetail(
           learnedBlock(
+            cardArt(card),
             card,
             boot === null
               ? `CARD ${card.number} OF ${all.length}`
               : `Learned on Boot #${boot}`,
-            false,
           ),
         ),
       )
