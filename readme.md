@@ -1,15 +1,24 @@
 # Kompyouter Daily Boot
 
-Kompyouter's daily mode for Reddit. It is a port of [Kompyouter](https://kompyouter.dev), a game where you play the parts of a computer.
+A daily game on Reddit where you play the parts of a computer. It is the Reddit version of [Kompyouter](https://kompyouter.dev).
 
-Every day a new post runs five tiny games, one per district, and they get faster as you go. Players share a leaderboard, fix the district Glitch broke, collect cards, and plant and vote on bugs.
+Play it on [r/kompyouter](https://www.reddit.com/r/kompyouter/).
+
+## How it works
+
+Every day at 00:00 UTC a new boot goes up. It is five tiny games, one from each part of the computer, and they get faster as you go. Everyone gets the same run.
+
+- Glitch breaks one part of the computer each day, and every win there helps repair it.
+- Your score goes on the leaderboard, and you can post it as a comment.
+- Each day teaches one concept and adds a card to your collection.
+- You can plant a bug in a short program. The bug with the most votes becomes tomorrow's bonus game.
 
 ## What is where
 
 - `public/splash.html` is the card in the feed.
 - `public/game/` is the game, built from Kompyouter's Kotlin code.
 - `src/client` runs the screens around the game.
-- `src/server` keeps scores, streaks and bugs in Devvit Redis and posts each day's boot.
+- `src/server` keeps scores, streaks, cards and bugs in Devvit Redis and posts each day's boot.
 
 ## Build the game
 
@@ -17,14 +26,18 @@ The game comes from the `reddit-daily` branch of [harissabil/Kompyouter](https:/
 
 1. Clone Kompyouter and switch to `reddit-daily`.
 2. In that folder run `./gradlew :app:webApp:wasmJsBrowserDistribution`.
-3. In this repo run `sh scripts/sync-game.sh path/to/Kompyouter`. It copies the build into `public/game` and updates `game-build.txt`.
+3. In this repo run `sh scripts/sync-game.sh path/to/Kompyouter`. It copies the build into `public/game`.
 
-## Playtest
+## Run it yourself
 
 You need Node 22 or newer and a Reddit developer account.
 
 1. `npm install`
 2. `npx devvit login`
-3. `npm run playtest` uploads the app to the test subreddit in `devvit.json` and reloads on every change.
+3. Put your own test subreddit in `devvit.json`, then run `npm run playtest`.
 
-Tests: `node --experimental-strip-types --test src/server/*.test.ts`
+Tests: `npm test`
+
+## License
+
+MIT. Parts from Reddit's Devvit template are under BSD-3-Clause. See [LICENSE](LICENSE).
