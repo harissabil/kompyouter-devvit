@@ -523,15 +523,31 @@ test('boots count from the first daily post, which is always #1', async () => {
 })
 
 test("a counted run collects today's card once; practice and bad numbers collect nothing", async () => {
+  const boot = await bootNumber(utcDay())
   const first = await run(false, 8)
-  assert.deepEqual([first.cards, first.newCard], [[8], true])
+  assert.deepEqual([first.cards, first.newCard], [[{number: 8, boot}], true])
   const practice = await run(true, 9)
-  assert.deepEqual([practice.cards, practice.newCard], [[8], false])
+  assert.deepEqual(
+    [practice.cards, practice.newCard],
+    [[{number: 8, boot}], false],
+  )
   player = {userId: 't2_bob', username: 'bob'}
   const bad = await run(true, 99)
   assert.deepEqual([bad.cards, bad.newCard], [[], false])
   player = {userId: 't2_ada', username: 'ada'}
-  assert.deepEqual((await get<Today>(Endpoint.Today)).you.cards, [8])
+  assert.deepEqual((await get<Today>(Endpoint.Today)).you.cards, [
+    {number: 8, boot},
+  ])
+})
+
+test('a card remembers the boot it was learned on, and cards from before that show no boot', async () => {
+  await markFirstDay(utcDay() - 4)
+  await redis.hSet('user:t2_ada:cards', {'3': '1'})
+  await run(true, 12)
+  assert.deepEqual((await get<Today>(Endpoint.Today)).you.cards, [
+    {number: 3, boot: null},
+    {number: 12, boot: 5},
+  ])
 })
 
 test('a rank is always between 1 and the number of players, on every screen', async () => {

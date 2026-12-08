@@ -1,4 +1,6 @@
 import {context, redis} from '@devvit/web/server'
+import type {OwnedCard} from '../shared/api.ts'
+import {bootNumber} from './boots.ts'
 
 export const userKey = (userId: string): string => `user:${userId}`
 
@@ -29,15 +31,29 @@ export function liveStreak(user: User | null, day: number): number {
 export const CARD_COUNT = 30
 const cardsKey = (userId: string): string => `user:${userId}:cards`
 
-export async function cardsOf(userId: string): Promise<number[]> {
-  return Object.keys(await redis.hGetAll(cardsKey(userId)))
-    .map(Number)
-    .sort((a, b) => a - b)
+const FIRST_POSSIBLE_DAY = 20_000
+
+export async function cardsOf(userId: string): Promise<OwnedCard[]> {
+  const owned = Object.entries(await redis.hGetAll(cardsKey(userId)))
+  const cards = await Promise.all(
+    owned.map(async ([card, day]) => ({
+      number: Number(card),
+      boot:
+        Number(day) >= FIRST_POSSIBLE_DAY
+          ? await bootNumber(Number(day))
+          : null,
+    })),
+  )
+  return cards.sort((a, b) => a.number - b.number)
 }
 
-export async function collect(userId: string, card: number): Promise<boolean> {
+export async function collect(
+  userId: string,
+  card: number,
+  day: number,
+): Promise<boolean> {
   if (!Number.isInteger(card) || card < 1 || card > CARD_COUNT) return false
-  return (await redis.hSetNX(cardsKey(userId), `${card}`, '1')) === 1
+  return (await redis.hSetNX(cardsKey(userId), `${card}`, `${day}`)) === 1
 }
 
 const mutedKey = (userId: string): string => `user:${userId}:muted`

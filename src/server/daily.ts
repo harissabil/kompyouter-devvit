@@ -171,7 +171,9 @@ export async function submitRun(req: RunReq): Promise<RunRsp> {
   }
   if (userId) await meet(userId, req.games)
   const newCard =
-    first && req.card !== undefined ? await collect(userId, req.card) : false
+    first && req.card !== undefined
+      ? await collect(userId, req.card, day)
+      : false
   const postId = context.postId
   const added =
     first && postId

@@ -30,7 +30,7 @@ export type Today = {
     points: number[] | null
     rank: number | null
     commented: boolean
-    cards: number[]
+    cards: OwnedCard[]
     met: string[]
     muted: boolean
   }
@@ -45,7 +45,7 @@ export type RunReq = {
 
 export type RunRsp = {
   counted: boolean
-  cards: number[]
+  cards: OwnedCard[]
   newCard: boolean
   repair: Repair
   added: number
@@ -126,3 +126,5 @@ export const EndpointMethod = {
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}
 
 export type CommentRsp = {posted: boolean}
+
+export type OwnedCard = {number: number; boot: number | null}

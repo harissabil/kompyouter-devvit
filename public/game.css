@@ -635,3 +635,17 @@
 .ended .key.wide .label {
   font-size: 32px;
 }
+.detail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(26, 20, 35, 0.6);
+}
+.detail .learned {
+  margin-top: 0;
+}
+.tile.locked {
+  background: #3a3346;
+}

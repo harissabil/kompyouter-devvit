@@ -4,6 +4,7 @@ import type {
   Board,
   BoardRow,
   CommentRsp,
+  OwnedCard,
   Repair,
   RunReq,
   RunRsp,
@@ -45,7 +46,7 @@ type Card = {
   district: string
 }
 let cards: {today: Card; all: Card[]} | null = null
-let owned: number[] = []
+let owned: OwnedCard[] = []
 
 for (const stage of document.querySelectorAll<HTMLElement>('.stage'))
   fitStage(stage, 440, 880)
@@ -229,23 +230,57 @@ function cardColor(card: Card): string {
   return districtColors[districtKeys.indexOf(card.district)] ?? ''
 }
 
+function learnedBlock(card: Card, head: string, isNew: boolean): HTMLElement[] {
+  const tile = element('div', 'tile')
+  tile.style.background = cardColor(card)
+  if (isNew) tile.append(element('span', 'new', 'NEW'))
+  tile.append(element('span', 'tile-number', `${card.number}`))
+  const line = element('div', 'learned-line')
+  line.append(...richText(card.explanation))
+  const life = element('div', 'learned-life')
+  life.append(element('b', '', 'In real life: '), card.inRealLife)
+  const text = element('div', 'learned-text')
+  text.append(
+    element('div', 'learned-head', head),
+    element('div', 'learned-title', card.title),
+    line,
+    life,
+  )
+  return [tile, text]
+}
+
 function showLearned(isNew: boolean): void {
   const card = cards?.today
-  byId('learned').classList.toggle('hidden', !card)
+  const learned = byId('learned')
+  learned.classList.toggle('hidden', !card)
   if (!card) return
-  byId('learned-tile').style.background = cardColor(card)
-  byId('learned-number').textContent = `${card.number}`
-  byId('learned-new').classList.toggle('hidden', !isNew)
-  byId('learned-head').textContent =
+  const head =
     owned.length > 0
       ? `TODAY YOU LEARNED · CARD ${owned.length} OF ${cards?.all.length ?? 0}`
       : 'TODAY YOU LEARNED'
-  byId('learned-title').textContent = card.title
-  byId('learned-line').replaceChildren(...richText(card.explanation))
-  byId('learned-life').replaceChildren(
-    element('b', '', 'In real life: '),
-    card.inRealLife,
+  learned.replaceChildren(...learnedBlock(card, head, isNew))
+}
+
+function showDetail(children: HTMLElement[]): void {
+  byId('card-detail-body').replaceChildren(...children)
+  byId('card-detail').classList.remove('hidden')
+}
+
+function closeDetail(): boolean {
+  const detail = byId('card-detail')
+  if (detail.classList.contains('hidden')) return false
+  detail.classList.add('hidden')
+  return true
+}
+
+function lockedBlock(): HTMLElement[] {
+  const tile = element('div', 'tile locked')
+  tile.append(element('span', 'tile-number', '?'))
+  const text = element('div', 'learned-text')
+  text.append(
+    element('div', 'learned-line', 'Play a day with this concept to unlock it'),
   )
+  return [tile, text]
 }
 
 function richText(text: string): (string | HTMLElement)[] {
@@ -265,20 +300,39 @@ function showCards(): void {
   const all = cards?.all ?? []
   byId('cards-count').textContent =
     `${owned.length} of ${all.length} · one new card each day you play`
-  const mine = all.filter(card => owned.includes(card.number))
+  const mine = all.flatMap(card => {
+    const learned = owned.find(own => own.number === card.number)
+    return learned ? [{card, boot: learned.boot}] : []
+  })
   const missing = all.length - mine.length
   byId('cards-grid').replaceChildren(
-    ...mine.map(card => {
+    ...mine.map(({card, boot}) => {
       const tile = element('div', 'card')
       tile.style.background = cardColor(card)
       tile.append(
         element('span', 'tile-number', `${card.number}`),
         element('span', 'card-title', card.title),
       )
+      tile.addEventListener('click', () =>
+        showDetail(
+          learnedBlock(
+            card,
+            boot === null
+              ? `CARD ${card.number} OF ${all.length}`
+              : `Learned on Boot #${boot}`,
+            false,
+          ),
+        ),
+      )
       return tile
     }),
-    ...Array.from({length: missing}, () => element('div', 'card missing', '?')),
+    ...Array.from({length: missing}, () => {
+      const tile = element('div', 'card missing', '?')
+      tile.addEventListener('click', () => showDetail(lockedBlock()))
+      return tile
+    }),
   )
+  closeDetail()
   showOnly('cards')
 }
 
@@ -388,6 +442,14 @@ byId('open-board').addEventListener('click', async () => {
 })
 byId('close-board').addEventListener('click', () => showOnly('result'))
 byId('open-cards').addEventListener('click', showCards)
-byId('close-cards').addEventListener('click', () => showOnly('result'))
+byId('close-cards').addEventListener('click', () => {
+  if (!closeDetail()) showOnly('result')
+})
+byId('card-detail').addEventListener('click', event => {
+  if (event.target === event.currentTarget) closeDetail()
+})
+addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeDetail()
+})
 byId('tab-today').addEventListener('click', () => showBoard('today'))
 byId('tab-streaks').addEventListener('click', () => showBoard('streaks'))
