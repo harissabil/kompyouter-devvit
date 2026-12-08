@@ -9,6 +9,7 @@ export type Today = {
   difficulty: string
   featured: string | null
   breaks: {district: string; twist: string}[]
+  schedule: {from: number; breaks: {district: string; twist: string}[][]} | null
   repair: Repair
   postState: 'live' | 'ended' | 'moved'
   todayPost: string | null

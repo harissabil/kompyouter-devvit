@@ -628,7 +628,10 @@
   paint-order: stroke fill;
   text-shadow: 0 5px 0 #1a1423;
 }
-.ended .button {
-  margin-top: 10px;
-  font-size: 28px;
+.ended .key.wide {
+  width: 360px;
+  margin-top: 8px;
+}
+.ended .key.wide .label {
+  font-size: 32px;
 }

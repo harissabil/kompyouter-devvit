@@ -57,7 +57,7 @@ export async function postToday(): Promise<{
   await markFirstDay(day)
   const existing = await dailyPostId(day)
   if (existing) {
-    await pinToday()
+    await unpinAll()
     const post = await reddit.getPostById(existing)
     return {id: post.id, url: post.url, created: false}
   }
@@ -68,22 +68,25 @@ export async function postToday(): Promise<{
   })
   await redis.set(postKey(day), post.id)
   await pinPrompt(day, post.id)
-  await pinToday()
+  await unpinAll()
   return {id: post.id, url: post.url, created: true}
 }
 
-export async function pinToday(): Promise<void> {
+export async function unpinAll(): Promise<void> {
   const today = utcDay()
-  const older = [(await redis.get(livePostKey)) as T3 | undefined]
-  for (let day = today - UNPIN_DAYS; day < today; day++)
-    older.push(await dailyPostId(day))
-  for (const id of older) {
+  const ids = [(await redis.get(livePostKey)) as T3 | undefined]
+  for (let day = today - UNPIN_DAYS; day <= today; day++)
+    ids.push(await dailyPostId(day))
+  for (const id of ids) {
     if (!id) continue
     const post = await reddit.getPostById(id)
     if (post.stickied) await post.unsticky()
   }
-  const current = await dailyPostId(today)
-  if (!current) return
-  const post = await reddit.getPostById(current)
-  if (!post.stickied) await post.sticky(1)
+}
+
+export async function removeLive(): Promise<void> {
+  const live = (await redis.get(livePostKey)) as T3 | undefined
+  if (!live) return
+  const post = await reddit.getPostById(live)
+  if (!post.removed) await post.remove()
 }

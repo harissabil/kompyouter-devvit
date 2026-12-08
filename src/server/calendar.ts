@@ -123,6 +123,21 @@ export function breaksOf(day: number): Break[] {
     .map(district => ({district, twist: pick(fairBreaks[district] ?? [])}))
 }
 
+export const NO_REPEAT_FROM = 20_796
+
+export function scheduleOf(
+  day: number,
+): {from: number; breaks: Break[][]} | null {
+  if (day < NO_REPEAT_FROM) return null
+  const from = NO_REPEAT_FROM - 1
+  return {
+    from,
+    breaks: Array.from({length: day - from + 2}, (_, index) =>
+      breaksOf(from + index),
+    ),
+  }
+}
+
 export function postDay(): number {
   const day = context.postData?.day
   return typeof day === 'number' ? day : utcDay()

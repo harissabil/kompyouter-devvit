@@ -15,6 +15,7 @@ import {
   featuredOf,
   postDay,
   postStatus,
+  scheduleOf,
   speedOf,
   utcDay,
 } from './calendar.ts'
@@ -92,6 +93,7 @@ export async function today(): Promise<Today> {
     difficulty: difficultyOf(day).name,
     featured: featuredOf(day),
     breaks: breaksOf(day),
+    schedule: scheduleOf(day),
     repair: await repairOf(day),
     postState: status,
     todayPost:

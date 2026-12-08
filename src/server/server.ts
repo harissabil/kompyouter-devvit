@@ -22,7 +22,7 @@ import {foundBug, plantBug, purgeTestData, voteBug} from './bugs.ts'
 import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, submitRun, today} from './daily.ts'
-import {pinToday, postToday} from './posts.ts'
+import {postToday, removeLive, unpinAll} from './posts.ts'
 import {mute} from './users.ts'
 import {writePrivacy} from './wiki.ts'
 
@@ -108,7 +108,8 @@ async function route(
         break
       case Endpoint.OnAppUpgrade: {
         await purgeTestData(utcDay())
-        await pinToday()
+        await unpinAll()
+        await removeLive()
         await writePrivacy()
         rsp = {}
         break

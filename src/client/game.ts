@@ -128,7 +128,10 @@ function showEnded(today: Today): void {
   }
   const replay = byId('ended-replay')
   replay.classList.toggle('hidden', !ended)
-  replay.textContent = `Replay Boot #${today.number} (practice)`
+  byId('ended-replay-label').replaceChildren(
+    element('span', '', `Replay Boot #${today.number}`),
+    element('span', 'small', '(practice)'),
+  )
   replay.onclick = start
   showOnly('ended')
 }

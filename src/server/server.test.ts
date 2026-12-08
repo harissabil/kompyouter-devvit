@@ -21,6 +21,8 @@ import {
   districtOrder,
   districtsOf,
   featuredOf,
+  NO_REPEAT_FROM,
+  scheduleOf,
   utcDay,
 } from './calendar.ts'
 import {scoreLine} from './comments.ts'
@@ -42,6 +44,7 @@ const originalReddit = {...reddit}
 const comments: {id: string; text: string; runAs?: string}[] = []
 const posts: {title: string; postData: unknown; stickied?: number}[] = []
 const pinned = new Set<string>()
+const removedPosts = new Set<string>()
 const wiki = new Map<string, string>()
 
 function hash(key: string): Map<string, string> {
@@ -150,8 +153,10 @@ before(async () => {
       url: `https://reddit.test/${id.slice(3)}`,
       authorId: 't2_app',
       stickied: pinned.has(id),
-      sticky: async () => {
-        pinned.add(id)
+      removed: removedPosts.has(id),
+      remove: async () => {
+        if (removedPosts.has(id)) throw new Error('removed twice')
+        removedPosts.add(id)
       },
       unsticky: async () => {
         pinned.delete(id)
@@ -193,6 +198,7 @@ beforeEach(() => {
   comments.length = 0
   posts.length = 0
   pinned.clear()
+  removedPosts.clear()
   wiki.clear()
   strings.clear()
   hashes.clear()
@@ -707,7 +713,7 @@ test('Wednesday is District Day: five games from one district, rotating weekly, 
   assert.equal((await repairOf(wednesday - 1)).goal, REPAIR_GOAL)
 })
 
-test('the scheduler posts the day once, pins it, and unpins earlier days and the retired always-today post', async () => {
+test('the scheduler posts the day once and pins nothing, and the scheduler and an upgrade unpin every daily post and the always-today post', async () => {
   strings.set('live:post', 't3_live')
   strings.set(`day:${utcDay() - 1}:post`, 't3_yesterday')
   pinned.add('t3_live')
@@ -715,10 +721,23 @@ test('the scheduler posts the day once, pins it, and unpins earlier days and the
   await post(Endpoint.DailyPostTask, {})
   await post(Endpoint.DailyPostTask, {})
   assert.equal(posts.length, 1)
+  assert.equal(posts[0]?.stickied, undefined)
   assert.equal(strings.get(`day:${utcDay()}:post`), 't3_post1')
-  assert.deepEqual([...pinned], ['t3_post1'])
+  assert.deepEqual([...pinned], [])
+  pinned.add('t3_post1')
+  pinned.add('t3_live')
   await post(Endpoint.OnAppUpgrade, {})
-  assert.deepEqual([...pinned], ['t3_post1'])
+  await post(Endpoint.OnAppUpgrade, {})
+  assert.deepEqual([...pinned], [])
+})
+
+test('an upgrade removes the retired always-today post once, as a mod action', async () => {
+  await post(Endpoint.OnAppUpgrade, {})
+  assert.deepEqual([...removedPosts], [])
+  strings.set('live:post', 't3_live')
+  await post(Endpoint.OnAppUpgrade, {})
+  await post(Endpoint.OnAppUpgrade, {})
+  assert.deepEqual([...removedPosts], ['t3_live'])
 })
 
 test("the new day's pinned prompt names yesterday's top player, and stays plain when nobody played", async () => {
@@ -807,4 +826,18 @@ test("an ended post shows that day's own result, and a replay of it never change
   assert.equal(replay.added, 0)
   assert.equal(replay.rank, null)
   assert.ok(replay.score > 0)
+})
+
+test('the no-repeat schedule starts the day before the rule, runs through tomorrow, and leaves earlier days alone', async () => {
+  assert.equal(scheduleOf(NO_REPEAT_FROM - 1), null)
+  const day = NO_REPEAT_FROM + 3
+  const schedule = scheduleOf(day)
+  assert.equal(schedule?.from, NO_REPEAT_FROM - 1)
+  assert.equal(schedule?.breaks.length, 6)
+  assert.deepEqual(schedule?.breaks[4], breaksOf(day))
+  assert.deepEqual(schedule?.breaks[5], breaksOf(day + 1))
+  assert.deepEqual(
+    (await get<Today>(Endpoint.Today)).schedule,
+    scheduleOf(utcDay()),
+  )
 })

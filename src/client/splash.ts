@@ -282,7 +282,7 @@ function lines(today: Today): HTMLElement[] {
 function pointToToday(today: Today): void {
   todayPost = today.todayPost
   action.classList.toggle('hidden', todayPost === null)
-  actionLabel.textContent = "Play today's boot"
+  actionLabel.textContent = "Today's boot"
   keys.classList.add('pair')
 }
 
