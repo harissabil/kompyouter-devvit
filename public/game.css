@@ -614,3 +614,21 @@
 #mute[aria-pressed='true'] .cross {
   display: inline;
 }
+.ended {
+  justify-content: center;
+  gap: 14px;
+}
+.headline {
+  font-family: 'Lilita One', sans-serif;
+  font-size: 46px;
+  line-height: 1.05;
+  text-align: center;
+  color: #fff6dd;
+  -webkit-text-stroke: 10px #1a1423;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 #1a1423;
+}
+.ended .button {
+  margin-top: 10px;
+  font-size: 28px;
+}

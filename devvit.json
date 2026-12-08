@@ -17,6 +17,9 @@
       },
       "_direct_launch": {
         "entry": "game/index.html"
+      },
+      "replay": {
+        "entry": "game/replay.html"
       }
     }
   },
@@ -28,13 +31,6 @@
         "description": "Creates today's post if it is not up yet.",
         "location": "subreddit",
         "endpoint": "/internal/on/menu/new-post",
-        "forUserType": "moderator"
-      },
-      {
-        "label": "Post the always-today Daily Boot",
-        "description": "Creates one pinned post that always runs today's boot, for the demo link.",
-        "location": "subreddit",
-        "endpoint": "/internal/on/menu/live-post",
         "forUserType": "moderator"
       }
     ]

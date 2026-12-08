@@ -23,7 +23,7 @@ import {
   featuredOf,
   utcDay,
 } from './calendar.ts'
-import {INTRO, scoreLine} from './comments.ts'
+import {scoreLine} from './comments.ts'
 import {gameMillis} from './daily.ts'
 import {postTitle} from './posts.ts'
 import {fixedLine, REPAIR_GOAL, repairOf} from './repair.ts'
@@ -41,49 +41,8 @@ const original = {...redis}
 const originalReddit = {...reddit}
 const comments: {id: string; text: string; runAs?: string}[] = []
 const posts: {title: string; postData: unknown; stickied?: number}[] = []
-type Listed = {
-  id: string
-  title: string
-  authorId: string
-  removed: boolean
-  remove: () => Promise<void>
-}
-let listed: Listed[] = []
 const pinned = new Set<string>()
 const wiki = new Map<string, string>()
-type Threaded = {
-  id: string
-  body: string
-  authorId: string
-  removed: boolean
-  remove: () => Promise<void>
-}
-let threaded: Threaded[] = []
-const thread = (id: string, body: string, authorId = 't2_app'): Threaded => {
-  const entry: Threaded = {
-    id,
-    body,
-    authorId,
-    removed: false,
-    remove: async () => {
-      entry.removed = true
-    },
-  }
-  return entry
-}
-const LIVE = "Kompyouter Daily Boot: today's boot, every day"
-const listing = (id: string, title: string, authorId = 't2_app'): Listed => {
-  const entry: Listed = {
-    id,
-    title,
-    authorId,
-    removed: false,
-    remove: async () => {
-      entry.removed = true
-    },
-  }
-  return entry
-}
 
 function hash(key: string): Map<string, string> {
   const found = hashes.get(key) ?? new Map<string, string>()
@@ -144,6 +103,7 @@ before(async () => {
       return members.length
     },
     zCard: async (key: string) => zset(key).size,
+    zScore: async (key: string, member: string) => zset(key).get(member),
     zRank: async (key: string, member: string) => {
       const index = ascending(key).indexOf(member)
       return index < 0 ? undefined : index
@@ -190,12 +150,13 @@ before(async () => {
       url: `https://reddit.test/${id.slice(3)}`,
       authorId: 't2_app',
       stickied: pinned.has(id),
+      sticky: async () => {
+        pinned.add(id)
+      },
       unsticky: async () => {
         pinned.delete(id)
       },
     }),
-    getNewPosts: () => ({all: async () => listed}),
-    getComments: () => ({all: async () => threaded}),
     getWikiPages: async () => [...wiki.keys()],
     createWikiPage: async (options: {page: string; content: string}) => {
       wiki.set(options.page, options.content)
@@ -231,8 +192,6 @@ after(async () => {
 beforeEach(() => {
   comments.length = 0
   posts.length = 0
-  listed = []
-  threaded = []
   pinned.clear()
   wiki.clear()
   strings.clear()
@@ -371,7 +330,7 @@ test("an old post shows its own day as ended and points to today's post", async 
   player = {...player, postData: {day: utcDay() - 1}}
   const today = await get<Today>(Endpoint.Today)
   assert.equal(today.day, utcDay() - 1)
-  assert.equal(today.ended, true)
+  assert.equal(today.postState, 'ended')
   assert.equal(today.todayPost, 't3_today')
 })
 
@@ -475,68 +434,6 @@ test('mute is saved per player, only as a true or false, and guests stay unmuted
   assert.equal((await get<Today>(Endpoint.Today)).you.muted, false)
 })
 
-test('a recreated always-today post gets its own intro, and score comments go under it', async () => {
-  await post(Endpoint.OnMenuLivePost, {})
-  strings.delete('live:post')
-  await post(Endpoint.OnMenuLivePost, {})
-  const intros = comments.filter(comment => comment.runAs === 'APP')
-  assert.deepEqual(
-    intros.map(comment => comment.id),
-    ['t3_post1', 't3_post2'],
-  )
-  player = {
-    userId: 't2_ada',
-    username: 'ada',
-    postId: 't3_post2',
-    postData: {live: true},
-  }
-  await run(true)
-  await post(Endpoint.Comment, {})
-  const score = comments.find(comment => comment.runAs === 'USER')
-  assert.equal(score?.id, 't1_2')
-})
-
-test('an upgrade removes duplicate always-today posts and keeps the live one, the daily posts and players posts', async () => {
-  await post(Endpoint.OnMenuLivePost, {})
-  listed = [
-    listing('t3_post1', LIVE),
-    listing('t3_old1', LIVE),
-    listing('t3_old2', LIVE),
-    listing(
-      't3_daily',
-      'Daily Boot #1 · Mon, Dec 7 · Glitch broke Memory Lane',
-    ),
-    listing('t3_player', LIVE, 't2_ada'),
-  ]
-  await post(Endpoint.OnAppUpgrade, {})
-  await post(Endpoint.OnAppUpgrade, {})
-  assert.deepEqual(
-    listed.filter(entry => entry.removed).map(entry => entry.id),
-    ['t3_old1', 't3_old2'],
-  )
-  assert.equal(
-    comments.filter(
-      comment => comment.runAs === 'APP' && comment.id === 't3_post1',
-    ).length,
-    1,
-  )
-})
-
-test('an upgrade removes stale intros on the always-today post and keeps the current one and other comments', async () => {
-  await post(Endpoint.OnMenuLivePost, {})
-  threaded = [
-    thread('t1_old', INTRO),
-    thread('t1_1', INTRO),
-    thread('t1_score', 'u/ada · Daily Boot #1 · 900 · ✓✓✓✓✓'),
-    thread('t1_player', INTRO, 't2_ada'),
-  ]
-  await post(Endpoint.OnAppUpgrade, {})
-  assert.deepEqual(
-    threaded.filter(entry => entry.removed).map(entry => entry.id),
-    ['t1_old'],
-  )
-})
-
 test('an upgrade purges the test data: test game, test breaks, test plants and a test bonus with its votes', async () => {
   const day = utcDay()
   strings.set('test:game', '3')
@@ -566,25 +463,6 @@ test('an upgrade writes the privacy page from the code, with no logs section and
   assert.equal(wiki.get('privacy'), PRIVACY)
   assert.ok(!PRIVACY.includes('Logs'))
   assert.ok(!/[;—]/.test(PRIVACY))
-})
-
-test('the scheduler posts the day once and does not pin it', async () => {
-  await post(Endpoint.DailyPostTask, {})
-  await post(Endpoint.DailyPostTask, {})
-  assert.equal(posts.length, 1)
-  assert.equal(posts[0]?.stickied, undefined)
-  assert.equal(strings.get(`day:${utcDay()}:post`), 't3_post1')
-})
-
-test('an upgrade unpins the dated daily posts and keeps the always-today post pinned', async () => {
-  await post(Endpoint.OnMenuLivePost, {})
-  strings.set(`day:${utcDay() - 1}:post`, 't3_yesterday')
-  strings.set(`day:${utcDay()}:post`, 't3_today')
-  pinned.add('t3_yesterday')
-  pinned.add('t3_today')
-  await post(Endpoint.OnAppUpgrade, {})
-  assert.deepEqual([...pinned], [])
-  assert.equal(posts[0]?.stickied, 2)
 })
 
 test('a score comment that Reddit rejects can be tried again the same day', async () => {
@@ -829,31 +707,104 @@ test('Wednesday is District Day: five games from one district, rotating weekly, 
   assert.equal((await repairOf(wednesday - 1)).goal, REPAIR_GOAL)
 })
 
-test('the always-today post is made once, pinned second with a three-line intro, never ends, and collects score comments under the intro', async () => {
-  const first = await post<{navigateTo: string}>(Endpoint.OnMenuLivePost, {})
-  const again = await post<{navigateTo: string}>(Endpoint.OnMenuLivePost, {})
+test('the scheduler posts the day once, pins it, and unpins earlier days and the retired always-today post', async () => {
+  strings.set('live:post', 't3_live')
+  strings.set(`day:${utcDay() - 1}:post`, 't3_yesterday')
+  pinned.add('t3_live')
+  pinned.add('t3_yesterday')
+  await post(Endpoint.DailyPostTask, {})
+  await post(Endpoint.DailyPostTask, {})
   assert.equal(posts.length, 1)
-  assert.deepEqual(posts[0]?.postData, {live: true})
-  assert.equal(posts[0]?.stickied, 2)
-  assert.equal(first.navigateTo, 'https://reddit.test/post1')
-  assert.equal(again.navigateTo, 'https://reddit.test/post1')
-  player = {
-    userId: 't2_ada',
-    username: 'ada',
-    postId: 't3_post1',
-    postData: {live: true},
-  }
-  const today = await get<Today>(Endpoint.Today)
-  assert.equal(today.day, utcDay())
-  assert.equal(today.ended, false)
-  await run(true)
-  await post(Endpoint.Comment, {})
-  const intro = comments.filter(comment => comment.runAs === 'APP')
-  assert.equal(intro.length, 1)
-  assert.equal(intro[0]?.id, 't3_post1')
-  assert.equal(intro[0]?.text, INTRO)
-  assert.equal(intro[0]?.text.split('\n\n').length, 3)
-  assert.ok(
-    comments.some(comment => comment.runAs === 'USER' && comment.id === 't1_1'),
+  assert.equal(strings.get(`day:${utcDay()}:post`), 't3_post1')
+  assert.deepEqual([...pinned], ['t3_post1'])
+  await post(Endpoint.OnAppUpgrade, {})
+  assert.deepEqual([...pinned], ['t3_post1'])
+})
+
+test("the new day's pinned prompt names yesterday's top player, and stays plain when nobody played", async () => {
+  await post(Endpoint.DailyPostTask, {})
+  assert.equal(comments[0]?.text, 'Post your Daily Boot score here.')
+  comments.length = 0
+  strings.clear()
+  posts.length = 0
+  await markFirstDay(utcDay() - 1)
+  await redis.hSet('names', {t2_ada: 'ada', t2_bob: 'bob'})
+  await redis.zAdd(
+    `day:${utcDay() - 1}:scores`,
+    {member: 't2_ada', score: 1840},
+    {member: 't2_bob', score: 900},
   )
+  await post(Endpoint.DailyPostTask, {})
+  assert.equal(
+    comments[0]?.text,
+    "Yesterday's top player: u/ada with 1,840 on Daily Boot #1.\n\nPost your Daily Boot score here.",
+  )
+  assert.equal(comments[0]?.runAs, 'APP')
+})
+
+test('the retired always-today post says it moved, points to today, and never counts a run or a comment', async () => {
+  strings.set(`day:${utcDay()}:post`, 't3_today')
+  player = {...player, postId: 't3_live', postData: {live: true}}
+  const today = await get<Today>(Endpoint.Today)
+  assert.equal(today.postState, 'moved')
+  assert.equal(today.todayPost, 't3_today')
+  assert.equal(today.bonus, null)
+  assert.equal((await run(true)).counted, false)
+  assert.equal(
+    (await post<{posted: boolean}>(Endpoint.Comment, {})).posted,
+    false,
+  )
+  assert.ok([...sorted.values()].every(members => members.size === 0))
+})
+
+test("an ended post shows that day's own result, and a replay of it never changes any stored data", async () => {
+  const yesterday = utcDay() - 1
+  strings.set(`day:${utcDay()}:post`, 't3_today')
+  await redis.hSet('names', {t2_ada: 'ada', t2_bob: 'bob'})
+  await redis.zAdd(
+    `day:${yesterday}:scores`,
+    {member: 't2_ada', score: 1500},
+    {member: 't2_bob', score: 1900},
+  )
+  await redis.hSet(`day:${yesterday}:wins`, {'0': '2'})
+  await redis.hSet('user:t2_ada', {
+    lastDay: `${utcDay()}`,
+    streak: '3',
+    best: '2000',
+    lastScore: '2000',
+    lastPoints: '400,400,400,400,400',
+  })
+  player = {...player, postId: 't3_old', postData: {day: yesterday}}
+  const ended = await get<Today>(Endpoint.Today)
+  assert.equal(ended.postState, 'ended')
+  assert.equal(ended.you.played, true)
+  assert.equal(ended.you.score, 1500)
+  assert.equal(ended.you.rank, 2)
+  assert.equal(ended.you.points, null)
+  const snapshot = (): string =>
+    JSON.stringify([
+      [...strings],
+      [...hashes].map(([key, value]) => [key, [...value]]),
+      [...sorted].map(([key, value]) => [key, [...value]]),
+      comments.length,
+    ])
+  const before = snapshot()
+  const req: RunReq = {
+    day: yesterday,
+    card: 3,
+    games: ['Sweep'],
+    results: [0, 1, 2, 3, 4].map(() => ({
+      won: true,
+      millisLeft: gameMillis(yesterday, 0) / 2,
+    })),
+  }
+  const replay = await post<RunRsp>(Endpoint.Run, req)
+  await post<RunRsp>(Endpoint.Run, {...req, day: utcDay()})
+  await post(Endpoint.Comment, {})
+  assert.equal(snapshot(), before)
+  assert.equal(replay.counted, false)
+  assert.equal(replay.newCard, false)
+  assert.equal(replay.added, 0)
+  assert.equal(replay.rank, null)
+  assert.ok(replay.score > 0)
 })

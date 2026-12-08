@@ -9,7 +9,7 @@ import {
   glitchDay,
   utcDay,
 } from './calendar.ts'
-import {INTRO, introOn, livePostKey, pinPrompt} from './comments.ts'
+import {pinPrompt} from './comments.ts'
 import {brokenNames} from './repair.ts'
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -29,7 +29,8 @@ const months = [
 ]
 
 const postKey = (day: number): string => `day:${day}:post`
-const LIVE_TITLE = "Kompyouter Daily Boot: today's boot, every day"
+const livePostKey = 'live:post'
+const UNPIN_DAYS = 7
 
 export function postTitle(day: number, number: number): string {
   const date = new Date(day * 86_400_000)
@@ -41,11 +42,6 @@ export function postTitle(day: number, number: number): string {
     ? `District Day: ${districtNames[featured]}`
     : `Glitch broke ${brokenNames(breaksOf(day))}`
   return `Daily Boot #${number} · ${stamp} · ${theme}`
-}
-
-export function postDay(): number {
-  const day = context.postData?.day
-  return typeof day === 'number' ? day : utcDay()
 }
 
 export async function dailyPostId(day: number): Promise<T3 | undefined> {
@@ -61,6 +57,7 @@ export async function postToday(): Promise<{
   await markFirstDay(day)
   const existing = await dailyPostId(day)
   if (existing) {
+    await pinToday()
     const post = await reddit.getPostById(existing)
     return {id: post.id, url: post.url, created: false}
   }
@@ -71,63 +68,22 @@ export async function postToday(): Promise<{
   })
   await redis.set(postKey(day), post.id)
   await pinPrompt(day, post.id)
+  await pinToday()
   return {id: post.id, url: post.url, created: true}
 }
 
-export async function postLive(): Promise<{url: string; created: boolean}> {
-  const existing = (await redis.get(livePostKey)) as T3 | undefined
-  if (existing) {
-    await introOn(existing)
-    return {url: (await reddit.getPostById(existing)).url, created: false}
-  }
-  const post = await reddit.submitCustomPost({
-    subredditName: context.subredditName,
-    title: LIVE_TITLE,
-    postData: {live: true},
-  })
-  await redis.set(livePostKey, post.id)
-  await post.sticky(2)
-  await introOn(post.id)
-  return {url: post.url, created: true}
-}
-
-export async function tidyLive(): Promise<void> {
-  const live = (await redis.get(livePostKey)) as T3 | undefined
-  if (!live) return
-  const author = (await reddit.getPostById(live)).authorId
-  const duplicates = (
-    await reddit
-      .getNewPosts({subredditName: context.subredditName, limit: 100})
-      .all()
-  ).filter(
-    post =>
-      post.id !== live &&
-      post.title === LIVE_TITLE &&
-      post.authorId === author &&
-      !post.removed,
-  )
-  for (const post of duplicates) await post.remove()
-  const intro = await introOn(live)
-  const staleIntros = (
-    await reddit.getComments({postId: live, limit: 100}).all()
-  ).filter(
-    comment =>
-      comment.id !== intro &&
-      comment.body === INTRO &&
-      comment.authorId === author &&
-      !comment.removed,
-  )
-  for (const comment of staleIntros) await comment.remove()
-}
-
-const UNPIN_DAYS = 7
-
-export async function unpinDaily(): Promise<void> {
+export async function pinToday(): Promise<void> {
   const today = utcDay()
-  for (let day = today - UNPIN_DAYS; day <= today; day++) {
-    const id = await dailyPostId(day)
+  const older = [(await redis.get(livePostKey)) as T3 | undefined]
+  for (let day = today - UNPIN_DAYS; day < today; day++)
+    older.push(await dailyPostId(day))
+  for (const id of older) {
     if (!id) continue
     const post = await reddit.getPostById(id)
     if (post.stickied) await post.unsticky()
   }
+  const current = await dailyPostId(today)
+  if (!current) return
+  const post = await reddit.getPostById(current)
+  if (!post.stickied) await post.sticky(1)
 }

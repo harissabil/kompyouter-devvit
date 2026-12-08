@@ -10,7 +10,7 @@ export type Today = {
   featured: string | null
   breaks: {district: string; twist: string}[]
   repair: Repair
-  ended: boolean
+  postState: 'live' | 'ended' | 'moved'
   todayPost: string | null
   top: {name: string; score: number} | null
   number: number
@@ -106,7 +106,6 @@ export const Endpoint = {
   OnAppInstall: 'internal/on/app/install',
   OnAppUpgrade: 'internal/on/app/upgrade',
   OnMenuNewPost: 'internal/on/menu/new-post',
-  OnMenuLivePost: 'internal/on/menu/live-post',
   DailyPostTask: 'internal/scheduler/daily-post',
 } as const
 
@@ -122,7 +121,6 @@ export const EndpointMethod = {
   [Endpoint.OnAppInstall]: 'POST',
   [Endpoint.OnAppUpgrade]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
-  [Endpoint.OnMenuLivePost]: 'POST',
   [Endpoint.DailyPostTask]: 'POST',
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}
 

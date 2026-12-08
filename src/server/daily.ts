@@ -13,12 +13,15 @@ import {
   breaksOf,
   difficultyOf,
   featuredOf,
+  postDay,
+  postStatus,
   speedOf,
   utcDay,
 } from './calendar.ts'
-import {hasCommented, promptFor} from './comments.ts'
-import {dailyPostId, postDay} from './posts.ts'
+import {hasCommented, pinPrompt} from './comments.ts'
+import {dailyPostId} from './posts.ts'
 import {addRepair, repairOf} from './repair.ts'
+import {nameOf, namesKey, rankOf, scoresKey, topOf} from './scores.ts'
 import {
   cardsOf,
   collect,
@@ -63,18 +66,8 @@ export function scoreRun(day: number, results: GameResult[]): number {
   )
 }
 
-const scoresKey = (day: number): string => `day:${day}:scores`
 const winsKey = (day: number): string => `day:${day}:wins`
 const streaksKey = 'streaks'
-const namesKey = 'names'
-
-async function rankOf(key: string, member: string): Promise<number | null> {
-  const players = await redis.zCard(key)
-  const ascending = await redis.zRank(key, member)
-  return ascending === undefined || ascending === null
-    ? null
-    : players - ascending
-}
 
 async function wins(day: number): Promise<number[]> {
   const counts = await redis.hGetAll(winsKey(day))
@@ -83,42 +76,32 @@ async function wins(day: number): Promise<number[]> {
   )
 }
 
-async function nameOf(userId: string): Promise<string> {
-  return (await redis.hGet(namesKey, userId)) ?? 'someone'
-}
-
-async function topOf(
-  day: number,
-): Promise<{name: string; score: number} | null> {
-  const [top] = await redis.zRange(scoresKey(day), 0, 0, {
-    by: 'rank',
-    reverse: true,
-  })
-  return top ? {name: await nameOf(top.member), score: top.score} : null
-}
-
 export async function today(): Promise<Today> {
   const current = utcDay()
   const day = Math.min(postDay(), current)
-  const ended = day < current
+  const status = postStatus()
   const userId = context.userId
   const players = await redis.zCard(scoresKey(day))
   const user = userId ? await readUser(userId) : null
-  const played = user?.lastDay === day
+  const dayScore = userId
+    ? await redis.zScore(scoresKey(day), userId)
+    : undefined
+  const played = dayScore !== undefined
   return {
     day,
     difficulty: difficultyOf(day).name,
     featured: featuredOf(day),
     breaks: breaksOf(day),
     repair: await repairOf(day),
-    ended,
-    todayPost: ended ? ((await dailyPostId(current)) ?? null) : null,
+    postState: status,
+    todayPost:
+      status === 'live' ? null : ((await dailyPostId(current)) ?? null),
     top: await topOf(day),
     number: await bootNumber(day),
     players,
     yesterday: await topOf(day - 1),
     wins: await wins(day),
-    bonus: ended ? null : await bonusOf(day),
+    bonus: status === 'live' ? await bonusOf(day) : null,
     bugs: await bugsOf(day),
     you: {
       guest: userId === undefined,
@@ -126,8 +109,8 @@ export async function today(): Promise<Today> {
       played,
       streak: liveStreak(user, day),
       best: user?.best ?? 0,
-      score: played ? (user?.score ?? 0) : null,
-      points: played ? (user?.points ?? null) : null,
+      score: dayScore ?? null,
+      points: played && user?.lastDay === day ? user.points : null,
       rank: played && userId ? await rankOf(scoresKey(day), userId) : null,
       commented: userId ? await hasCommented(day, userId) : false,
       cards: userId ? await cardsOf(userId) : [],
@@ -137,7 +120,28 @@ export async function today(): Promise<Today> {
   }
 }
 
+async function practiceRun(req: RunReq): Promise<RunRsp> {
+  const day = Math.min(postDay(), utcDay())
+  const userId = context.userId
+  const user = userId ? await readUser(userId) : null
+  return {
+    counted: false,
+    cards: userId ? await cardsOf(userId) : [],
+    newCard: false,
+    repair: await repairOf(day),
+    added: 0,
+    score: scoreRun(day, req.results),
+    points: gamePoints(day, req.results),
+    rank: null,
+    players: await redis.zCard(scoresKey(day)),
+    streak: liveStreak(user, utcDay()),
+    best: user?.best ?? 0,
+    wins: await wins(day),
+  }
+}
+
 export async function submitRun(req: RunReq): Promise<RunRsp> {
+  if (postStatus() !== 'live') return practiceRun(req)
   const day = utcDay()
   const userId = context.userId
   const points = gamePoints(day, req.results)
@@ -169,7 +173,7 @@ export async function submitRun(req: RunReq): Promise<RunRsp> {
   const postId = context.postId
   const added =
     first && postId
-      ? await addRepair(day, userId, req.results, () => promptFor(day, postId))
+      ? await addRepair(day, userId, req.results, () => pinPrompt(day, postId))
       : 0
   const user = userId ? await readUser(userId) : null
   return {

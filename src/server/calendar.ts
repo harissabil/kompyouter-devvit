@@ -1,3 +1,4 @@
+import {context} from '@devvit/web/server'
 export function utcDay(now: number = Date.now()): number {
   return Math.floor(now / 86_400_000)
 }
@@ -120,4 +121,16 @@ export function breaksOf(day: number): Break[] {
   return chosen
     .sort((a, b) => districtOrder.indexOf(a) - districtOrder.indexOf(b))
     .map(district => ({district, twist: pick(fairBreaks[district] ?? [])}))
+}
+
+export function postDay(): number {
+  const day = context.postData?.day
+  return typeof day === 'number' ? day : utcDay()
+}
+
+export type PostStatus = 'live' | 'ended' | 'moved'
+
+export function postStatus(): PostStatus {
+  if (context.postData?.live === true) return 'moved'
+  return postDay() < utcDay() ? 'ended' : 'live'
 }

@@ -18,6 +18,8 @@ const log = byId('log')
 const action = byId('action')
 const actionLabel = byId('action-label')
 const results = byId('results')
+const replay = byId('replay')
+const keys = byId('keys')
 const vote = byId('vote')
 const footer = byId('footer')
 
@@ -42,11 +44,14 @@ function keyClick(): void {
 }
 
 function open(event: MouseEvent | KeyboardEvent, key: HTMLElement): void {
-  if (todayPost) navigateToPost(todayPost as T3)
-  else requestExpandedMode(event as MouseEvent, key === vote ? 'bugs' : 'game')
+  const mouse = event as MouseEvent
+  if (key === action && todayPost) navigateToPost(todayPost as T3)
+  else if (key === vote) requestExpandedMode(mouse, 'bugs')
+  else if (key === replay) requestExpandedMode(mouse, 'replay')
+  else requestExpandedMode(mouse, 'game')
 }
 
-for (const key of [action, results, vote]) {
+for (const key of [action, replay, results, vote]) {
   key.addEventListener('pointerdown', () => {
     key.classList.add('down')
     keyClick()
@@ -57,14 +62,16 @@ for (const key of [action, results, vote]) {
   key.addEventListener('click', event => open(event, key))
 }
 
-const shortcuts: Record<string, HTMLElement> = {
-  Enter: action,
-  Tab: results,
-  ' ': vote,
+const shortcuts: Record<string, HTMLElement[]> = {
+  Enter: [action],
+  Tab: [replay, results],
+  ' ': [vote],
 }
 addEventListener('keydown', event => {
-  const key = shortcuts[event.key]
-  if (!key || key.classList.contains('hidden') || event.repeat) return
+  const key = shortcuts[event.key]?.find(
+    candidate => !candidate.classList.contains('hidden'),
+  )
+  if (!key || event.repeat) return
   event.preventDefault()
   key.classList.add('down')
   keyClick()
@@ -272,14 +279,25 @@ function lines(today: Today): HTMLElement[] {
   ]
 }
 
-function showEnded(today: Today): HTMLElement[] {
-  const {weekday, month, date} = dayName(today.day)
+function pointToToday(today: Today): void {
   todayPost = today.todayPost
   action.classList.toggle('hidden', todayPost === null)
-  actionLabel.textContent = "Today's boot"
+  actionLabel.textContent = "Play today's boot"
+  keys.classList.add('pair')
+}
+
+function showEnded(today: Today): HTMLElement[] {
+  const {weekday, month, date} = dayName(today.day)
+  pointToToday(today)
+  replay.classList.remove('hidden')
+  byId('replay-label').replaceChildren(
+    element('span', '', `Replay Boot #${today.number}`),
+    element('span', 'small', '(practice)'),
+  )
   footer.textContent = today.top
     ? `best: u/${today.top.name} · ${number(today.top.score)}`
     : ''
+  const score = today.you.score
   return [
     element('div', 'line head', `KOMPYOUTER BIOS    BOOT #${today.number}`),
     element(
@@ -288,11 +306,29 @@ function showEnded(today: Today): HTMLElement[] {
       `${weekday} ${month} ${date}`.toUpperCase(),
     ),
     element('div', 'line row', '> this boot has ended'),
+    ...(score === null
+      ? []
+      : [
+          element(
+            'div',
+            'line row',
+            `> you: ${number(score)}${today.you.rank ? ` · #${today.you.rank} of ${number(today.players)}` : ''}`,
+          ),
+        ]),
     element(
       'div',
       'line players',
       `${number(today.players)} ${today.players === 1 ? 'player' : 'players'} booted it`,
     ),
+  ]
+}
+
+function showMoved(today: Today): HTMLElement[] {
+  pointToToday(today)
+  footer.textContent = ''
+  return [
+    element('div', 'line head', 'KOMPYOUTER BIOS'),
+    element('div', 'line row gap', '> this post moved'),
   ]
 }
 
@@ -310,9 +346,15 @@ const glitchSvg = `<svg id="glitch" width="440" height="600" viewBox="0 0 440 60
 </g></svg>`
 
 function show(today: Today): void {
-  const shown = today.ended ? showEnded(today) : lines(today)
+  const live = today.postState === 'live'
+  const shown =
+    today.postState === 'ended'
+      ? showEnded(today)
+      : today.postState === 'moved'
+        ? showMoved(today)
+        : lines(today)
   const firstError = shown.findIndex(line => line.querySelector('.glitched'))
-  if (!today.ended && !today.you.played && firstError >= 0) {
+  if (live && !today.you.played && firstError >= 0) {
     card.insertAdjacentHTML('beforeend', glitchSvg)
     byId('glitch').style.animationDelay = `${firstError * LINE_MILLIS}ms`
   }
@@ -322,8 +364,9 @@ function show(today: Today): void {
   })
   byId('cursor').remove()
   const settle = `${shown.length * LINE_MILLIS}ms`
-  if (today.ended) {
+  if (!live) {
     action.style.animationDelay = settle
+    replay.style.animationDelay = settle
   } else if (today.you.played) {
     results.classList.remove('hidden')
     results.style.animationDelay = settle

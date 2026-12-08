@@ -1,3 +1,5 @@
+import {navigateToPost} from '@devvit/web/client'
+import type {T3} from '@devvit/web/shared'
 import type {
   Board,
   BoardRow,
@@ -27,6 +29,7 @@ type Kompyouter = {
   kompyouterStart?: () => void
   kompyouterBonus?: () => void
   kompyouterMute?: (muted: boolean) => void
+  kompyouterMenu?: (menu: boolean) => void
   kompyouterOpen?: string
 }
 
@@ -85,8 +88,17 @@ async function showProgress(): Promise<void> {
 void showProgress()
 
 function showOnly(id: string | null): void {
-  for (const name of ['loading', 'result', 'board', 'cards', 'bugs', 'plant'])
+  for (const name of [
+    'loading',
+    'ended',
+    'result',
+    'board',
+    'cards',
+    'bugs',
+    'plant',
+  ])
     byId(name).classList.toggle('hidden', name !== id)
+  page.kompyouterMenu?.(id !== null && id !== 'loading')
 }
 
 function start(): void {
@@ -94,20 +106,51 @@ function start(): void {
   page.kompyouterStart?.()
 }
 
+function showEnded(today: Today): void {
+  const ended = today.postState === 'ended'
+  const {weekday, month, date} = dayName(today.day)
+  byId('ended-day').textContent = ended
+    ? `Daily Boot #${today.number} · ${weekday}, ${month} ${date}`
+    : ''
+  byId('ended-title').textContent = ended
+    ? 'This boot has ended'
+    : 'This post moved'
+  const score = today.you.score
+  byId('ended-you').textContent =
+    ended && score !== null
+      ? `You scored ${number(score)}${today.you.rank ? ` · #${today.you.rank} of ${number(today.players)}` : ''}`
+      : ''
+  const todayPost = today.todayPost
+  const toToday = byId('ended-today')
+  toToday.classList.toggle('hidden', todayPost === null)
+  toToday.onclick = () => {
+    if (todayPost) navigateToPost(todayPost as T3)
+  }
+  const replay = byId('ended-replay')
+  replay.classList.toggle('hidden', !ended)
+  replay.textContent = `Replay Boot #${today.number} (practice)`
+  replay.onclick = start
+  showOnly('ended')
+}
+
 function showResult(today: Today, result: RunRsp): void {
   const {score, points, rank, players, streak, wins, counted} = result
   const {weekday, month, date} = dayName(today.day)
-  byId('result-day').textContent =
-    `Daily Boot #${today.number} · ${weekday}, ${month} ${date}`
+  const practice = today.postState !== 'live'
+  byId('result-day').textContent = practice
+    ? `Practice: Boot #${today.number}`
+    : `Daily Boot #${today.number} · ${weekday}, ${month} ${date}`
   byId('result-score').textContent = number(score)
   const standing = rank
     ? `#${rank} of ${number(players)} today`
     : `${number(players)} played today`
-  byId('result-rank').textContent = today.you.guest
-    ? 'Log in to keep your score'
-    : counted || rank === null
-      ? `${standing}${streak > 0 ? ` · streak ${streak}` : ''}`
-      : `Practice run · ${standing}`
+  byId('result-rank').textContent = practice
+    ? `Not counted · ${number(players)} played Boot #${today.number}`
+    : today.you.guest
+      ? 'Log in to keep your score'
+      : counted || rank === null
+        ? `${standing}${streak > 0 ? ` · streak ${streak}` : ''}`
+        : `Practice run · ${standing}`
   const colors = districtKeys.map(
     (key, index) =>
       districtColors[districtKeys.indexOf(today.featured ?? key)] ??
@@ -136,6 +179,9 @@ function showResult(today: Today, result: RunRsp): void {
   byId('result-games').replaceChildren(...rows)
   showComment(counted, today.you.commented)
   showRepair(today, result.repair, result.added)
+  if (practice) byId('repair').classList.add('hidden')
+  byId('open-board').classList.toggle('hidden', practice)
+  byId('open-bugs').classList.toggle('hidden', practice)
   owned = result.cards
   showLearned(result.newCard)
   const bonus = bonusLabel()
@@ -143,6 +189,7 @@ function showResult(today: Today, result: RunRsp): void {
   openBugs.textContent = bonus ?? 'Bugs'
   openBugs.classList.toggle('hot', bonus !== null)
   byId('next-boot').textContent = `Next boot in ${untilNextBoot()}`
+  if (practice) byId('practice').textContent = 'Replay again'
   showOnly('result')
 }
 
@@ -276,6 +323,11 @@ page.kompyouterGameReady = async (
   games = JSON.parse(gameNames)
   const today = await todayLoad
   setCommunity(bugsJson, today.day, today, showOnly)
+  if (today.postState !== 'live') {
+    if (today.postState === 'ended' && page.kompyouterOpen === 'replay') start()
+    else showEnded(today)
+    return
+  }
   const points = today.you.points
   if (today.you.played && points) {
     showResult(today, {

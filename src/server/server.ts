@@ -22,7 +22,7 @@ import {foundBug, plantBug, purgeTestData, voteBug} from './bugs.ts'
 import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, submitRun, today} from './daily.ts'
-import {postLive, postToday, tidyLive, unpinDaily} from './posts.ts'
+import {pinToday, postToday} from './posts.ts'
 import {mute} from './users.ts'
 import {writePrivacy} from './wiki.ts'
 
@@ -96,19 +96,6 @@ async function route(
       case Endpoint.Board:
         rsp = await board()
         break
-      case Endpoint.OnMenuLivePost: {
-        const live = await postLive()
-        rsp = {
-          showToast: {
-            text: live.created
-              ? 'The always-today Daily Boot is posted and pinned.'
-              : 'The always-today Daily Boot is already up.',
-            appearance: 'success',
-          },
-          navigateTo: live.url,
-        }
-        break
-      }
       case Endpoint.OnMenuNewPost:
         rsp = await routeMenuNewPost()
         break
@@ -121,8 +108,7 @@ async function route(
         break
       case Endpoint.OnAppUpgrade: {
         await purgeTestData(utcDay())
-        await tidyLive()
-        await unpinDaily()
+        await pinToday()
         await writePrivacy()
         rsp = {}
         break

@@ -274,3 +274,23 @@
     animation: none;
   }
 }
+.keys.pair {
+  gap: 12px;
+}
+.keys.pair .key {
+  width: 178px;
+}
+.keys.pair .label {
+  padding-top: 12px;
+  font-size: 22px;
+  line-height: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.keys.pair .label .small {
+  font-family: 'Baloo 2', sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+}
