@@ -16,9 +16,6 @@ import {
   getJson,
   loadToday,
   number,
-  pageTimings,
-  report,
-  resourceTimings,
   untilNextBoot,
 } from './common.ts'
 import {bonusFinished, bonusLabel, setCommunity, showBugs} from './community.ts'
@@ -33,7 +30,6 @@ type Kompyouter = {
 }
 
 const page = window as unknown as Window & Kompyouter
-const instance = Math.random().toString(36).slice(2, 8)
 const placeColors = ['#FFD23F', '#D9D9E3', '#E8A15A']
 let games: string[] = []
 let board: Board | null = null
@@ -263,9 +259,6 @@ page.kompyouterGameReady = async (
   bugsJson: string,
 ) => {
   cards = JSON.parse(cardsJson)
-  report(
-    `ready ${Math.round(performance.now())}ms ${pageTimings()} ${resourceTimings()}`,
-  )
   games = JSON.parse(gameNames)
   const today = await todayLoad
   setCommunity(bugsJson, today.day, today, showOnly)
@@ -295,7 +288,6 @@ page.kompyouterRunFinished = async (request: string) => {
   const today = await todayLoad
   const run = await getJson<RunRsp>('/api/run', {
     ...(JSON.parse(request) as RunReq),
-    instance,
     card: cards?.today.number,
   })
   showResult(today, run)

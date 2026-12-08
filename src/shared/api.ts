@@ -37,7 +37,6 @@ export type Today = {
 export type RunReq = {
   day: number
   results: GameResult[]
-  instance?: string
   card?: number
   games?: unknown
 }
@@ -98,7 +97,6 @@ export const Endpoint = {
   Today: 'api/today',
   Run: 'api/run',
   Board: 'api/board',
-  Log: 'api/log',
   Comment: 'api/comment',
   Plant: 'api/bug/plant',
   Vote: 'api/bug/vote',
@@ -114,7 +112,6 @@ export const EndpointMethod = {
   [Endpoint.Today]: 'GET',
   [Endpoint.Run]: 'POST',
   [Endpoint.Board]: 'GET',
-  [Endpoint.Log]: 'POST',
   [Endpoint.Comment]: 'POST',
   [Endpoint.Plant]: 'POST',
   [Endpoint.Vote]: 'POST',

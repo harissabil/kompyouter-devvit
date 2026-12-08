@@ -28,6 +28,7 @@ import {gameMillis} from './daily.ts'
 import {postTitle} from './posts.ts'
 import {fixedLine, REPAIR_GOAL, repairOf} from './repair.ts'
 import {onReq} from './server.ts'
+import {PRIVACY} from './wiki.ts'
 
 let server: Server
 let serverURL: string
@@ -49,6 +50,7 @@ type Listed = {
 }
 let listed: Listed[] = []
 const pinned = new Set<string>()
+const wiki = new Map<string, string>()
 type Threaded = {
   id: string
   body: string
@@ -194,6 +196,13 @@ before(async () => {
     }),
     getNewPosts: () => ({all: async () => listed}),
     getComments: () => ({all: async () => threaded}),
+    getWikiPages: async () => [...wiki.keys()],
+    createWikiPage: async (options: {page: string; content: string}) => {
+      wiki.set(options.page, options.content)
+    },
+    updateWikiPage: async (options: {page: string; content: string}) => {
+      wiki.set(options.page, options.content)
+    },
   })
   server = createServer(async (req, rsp) => {
     await runWithContext(
@@ -225,6 +234,7 @@ beforeEach(() => {
   listed = []
   threaded = []
   pinned.clear()
+  wiki.clear()
   strings.clear()
   hashes.clear()
   sorted.clear()
@@ -535,6 +545,14 @@ test('an upgrade purges the test data: test game, test breaks, test plants and a
     `${day - 1}:t2_ada`,
   ])
   assert.deepEqual(await redis.hGetAll('bugs:ran'), {})
+})
+
+test('an upgrade writes the privacy page from the code, with no logs section and no semicolons or em dashes', async () => {
+  wiki.set('privacy', 'old text with a Logs section')
+  await post(Endpoint.OnAppUpgrade, {})
+  assert.equal(wiki.get('privacy'), PRIVACY)
+  assert.ok(!PRIVACY.includes('Logs'))
+  assert.ok(!/[;—]/.test(PRIVACY))
 })
 
 test('the scheduler posts the day once and does not pin it', async () => {

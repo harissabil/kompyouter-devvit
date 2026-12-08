@@ -71,7 +71,6 @@ export async function postToday(): Promise<{
   })
   await redis.set(postKey(day), post.id)
   await pinPrompt(day, post.id)
-  console.log(`[post] day=${day} id=${post.id} at=${new Date().toISOString()}`)
   return {id: post.id, url: post.url, created: true}
 }
 
@@ -92,9 +91,9 @@ export async function postLive(): Promise<{url: string; created: boolean}> {
   return {url: post.url, created: true}
 }
 
-export async function tidyLive(): Promise<string[]> {
+export async function tidyLive(): Promise<void> {
   const live = (await redis.get(livePostKey)) as T3 | undefined
-  if (!live) return []
+  if (!live) return
   const author = (await reddit.getPostById(live)).authorId
   const duplicates = (
     await reddit
@@ -119,21 +118,16 @@ export async function tidyLive(): Promise<string[]> {
       !comment.removed,
   )
   for (const comment of staleIntros) await comment.remove()
-  return [...duplicates.map(post => post.id), ...staleIntros.map(c => c.id)]
 }
 
 const UNPIN_DAYS = 7
 
-export async function unpinDaily(): Promise<T3[]> {
+export async function unpinDaily(): Promise<void> {
   const today = utcDay()
-  const unpinned: T3[] = []
   for (let day = today - UNPIN_DAYS; day <= today; day++) {
     const id = await dailyPostId(day)
     if (!id) continue
     const post = await reddit.getPostById(id)
-    if (!post.stickied) continue
-    await post.unsticky()
-    unpinned.push(id)
+    if (post.stickied) await post.unsticky()
   }
-  return unpinned
 }

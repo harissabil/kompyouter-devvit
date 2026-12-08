@@ -9,8 +9,6 @@ import {
   fitStage,
   loadToday,
   number,
-  report,
-  resourceTimings,
   untilNextBoot,
 } from './common.ts'
 
@@ -351,13 +349,9 @@ function show(today: Today): void {
 }
 
 async function preloadGame(): Promise<void> {
-  const started = performance.now()
   const files = await (await fetch('game/files.json')).json()
   for (const file of files as {path: string}[])
     await fetch(file.path, {priority: 'low'} as RequestInit)
-  report(
-    `preload ${Math.round(performance.now() - started)}ms ${resourceTimings()}`,
-  )
 }
 
 const visible = new Promise<void>(resolve => {

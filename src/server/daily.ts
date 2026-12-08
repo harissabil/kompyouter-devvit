@@ -169,9 +169,6 @@ export async function submitRun(req: RunReq): Promise<RunRsp> {
     first && postId
       ? await addRepair(day, userId, req.results, () => promptFor(day, postId))
       : 0
-  console.log(
-    `[run] instance=${req.instance} user=${userId} day=${req.day} counted=${first} score=${score}`,
-  )
   const user = userId ? await readUser(userId) : null
   return {
     counted: first,

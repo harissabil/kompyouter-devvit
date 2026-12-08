@@ -111,36 +111,3 @@ export function byId(id: string): HTMLElement {
   if (!node) throw Error(`missing #${id}`)
   return node
 }
-
-export function report(text: string): void {
-  void fetch('/api/log', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({page: location.pathname, text}),
-  })
-}
-
-export function resourceTimings(): string {
-  return performance
-    .getEntriesByType('resource')
-    .map(entry => entry as PerformanceResourceTiming)
-    .filter(entry => entry.decodedBodySize > 100_000)
-    .map(
-      entry =>
-        `${entry.name.split('/').pop()} ${Math.round(entry.duration)}ms wire=${entry.transferSize} body=${entry.encodedBodySize}/${entry.decodedBodySize}`,
-    )
-    .join(' | ')
-}
-
-export function pageTimings(): string {
-  const [navigation] = performance.getEntriesByType(
-    'navigation',
-  ) as PerformanceNavigationTiming[]
-  const paints = performance
-    .getEntriesByType('paint')
-    .map(entry => `${entry.name}=${Math.round(entry.startTime)}`)
-    .join(' ')
-  return navigation
-    ? `response=${Math.round(navigation.responseEnd)} dom=${Math.round(navigation.domContentLoadedEventEnd)} ${paints}`
-    : paints
-}

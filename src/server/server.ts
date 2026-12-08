@@ -23,6 +23,7 @@ import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
 import {board, submitRun, today} from './daily.ts'
 import {postLive, postToday, tidyLive, unpinDaily} from './posts.ts'
+import {writePrivacy} from './wiki.ts'
 
 type AnyRsp =
   | Today
@@ -67,12 +68,6 @@ async function route(
       case Endpoint.Run:
         rsp = await submitRun(await readJson<RunReq>(reqMsg))
         break
-      case Endpoint.Log: {
-        const report = await readJson<{page: string; text: string}>(reqMsg)
-        console.error(`[client] ${report.page} ${report.text}`)
-        rsp = {}
-        break
-      }
       case Endpoint.Comment:
         rsp = await commentScore()
         break
@@ -122,11 +117,9 @@ async function route(
         break
       case Endpoint.OnAppUpgrade: {
         await purgeTestData(utcDay())
-        const removed = await tidyLive()
-        const unpinned = await unpinDaily()
-        console.log(
-          `[tidy] removed ${removed.join(',') || 'nothing'}, unpinned ${unpinned.join(',') || 'nothing'}`,
-        )
+        await tidyLive()
+        await unpinDaily()
+        await writePrivacy()
         rsp = {}
         break
       }
