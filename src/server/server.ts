@@ -18,12 +18,11 @@ import {
   type Today,
   type VoteRsp,
 } from '../shared/api.ts'
-import {foundBug, plantBug, seedTestBugs, voteBug} from './bugs.ts'
+import {foundBug, plantBug, purgeTestData, voteBug} from './bugs.ts'
 import {utcDay} from './calendar.ts'
 import {commentScore} from './comments.ts'
-import {board, resetRun, submitRun, today} from './daily.ts'
+import {board, submitRun, today} from './daily.ts'
 import {postLive, postToday, tidyLive, unpinDaily} from './posts.ts'
-import {cycleTestBreak, cycleTestGame} from './repair.ts'
 
 type AnyRsp =
   | Today
@@ -98,9 +97,6 @@ async function route(
       case Endpoint.Board:
         rsp = await board()
         break
-      case Endpoint.OnMenuTestGame:
-        rsp = {showToast: {text: await cycleTestGame(), appearance: 'success'}}
-        break
       case Endpoint.OnMenuLivePost: {
         const live = await postLive()
         rsp = {
@@ -114,28 +110,6 @@ async function route(
         }
         break
       }
-      case Endpoint.OnMenuTestBonus:
-        rsp = {
-          showToast: {
-            text: await seedTestBugs(utcDay()),
-            appearance: 'success',
-          },
-        }
-        break
-      case Endpoint.OnMenuTestTwist:
-        rsp = {
-          showToast: {
-            text: await cycleTestBreak(utcDay()),
-            appearance: 'success',
-          },
-        }
-        break
-      case Endpoint.OnMenuResetRun:
-        await resetRun()
-        rsp = {
-          showToast: {text: "Today's run was reset.", appearance: 'success'},
-        }
-        break
       case Endpoint.OnMenuNewPost:
         rsp = await routeMenuNewPost()
         break
@@ -147,6 +121,7 @@ async function route(
         rsp = await routeAppInstall()
         break
       case Endpoint.OnAppUpgrade: {
+        await purgeTestData(utcDay())
         const removed = await tidyLive()
         const unpinned = await unpinDaily()
         console.log(

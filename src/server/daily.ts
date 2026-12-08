@@ -9,10 +9,16 @@ import type {
 } from '../shared/api.ts'
 import {bootNumber} from './boots.ts'
 import {bonusOf, bugsOf} from './bugs.ts'
-import {difficultyOf, featuredOf, speedOf, utcDay} from './calendar.ts'
+import {
+  breaksOf,
+  difficultyOf,
+  featuredOf,
+  speedOf,
+  utcDay,
+} from './calendar.ts'
 import {hasCommented, promptFor} from './comments.ts'
 import {dailyPostId, postDay} from './posts.ts'
-import {addRepair, currentBreaks, repairOf, testGame} from './repair.ts'
+import {addRepair, repairOf} from './repair.ts'
 import {
   cardsOf,
   collect,
@@ -100,10 +106,9 @@ export async function today(): Promise<Today> {
   const played = user?.lastDay === day
   return {
     day,
-    testGame: await testGame(),
     difficulty: difficultyOf(day).name,
     featured: featuredOf(day),
-    breaks: await currentBreaks(day),
+    breaks: breaksOf(day),
     repair: await repairOf(day),
     ended,
     todayPost: ended ? ((await dailyPostId(current)) ?? null) : null,
@@ -240,20 +245,4 @@ export async function board(): Promise<Board> {
           }
         : null,
   }
-}
-
-export async function resetRun(): Promise<void> {
-  const day = utcDay()
-  const userId = context.userId
-  if (!userId) return
-  const user = await readUser(userId)
-  if (user?.lastDay === day) {
-    for (const [index, points] of user.points.entries()) {
-      if (points > 0) await redis.hIncrBy(winsKey(day), `${index}`, -1)
-    }
-  }
-  await redis.hDel(`day:${day}:runs`, [userId])
-  await redis.zRem(scoresKey(day), [userId])
-  await redis.del(userKey(userId))
-  await redis.zRem(streaksKey, [userId])
 }

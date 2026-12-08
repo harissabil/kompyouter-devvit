@@ -157,32 +157,23 @@ export async function foundBug(day: number, won: unknown): Promise<FoundRsp> {
   return {bonus: await bonusOf(day)}
 }
 
-const testPlants: BugPlant[] = [
-  {program: 4, chip: 2, piece: 1},
-  {program: 1, chip: 2, piece: 0},
-  {program: 3, chip: 4, piece: 2},
-  {program: 5, chip: 4, piece: 1},
-]
+const TEST_IDS = ['test:0', 'test:1', 'test:2', 'test:3']
+const PURGE_DAYS = 14
 
-export async function seedTestBugs(day: number): Promise<string> {
-  const userId = context.userId
-  const name = context.username
-  if (!userId || !name) return 'Log in to test a bonus bug.'
-  const ids = testPlants.map((_, index) => `test:${index}`)
-  await redis.hSet(
-    plantsKey,
-    Object.fromEntries(
-      testPlants.map((plant, index) => [
-        ids[index],
-        JSON.stringify({userId, name, plant, day: day - 1}),
-      ]),
-    ),
-  )
-  const [bonusId = '', ...candidates] = ids
-  await redis.set(bonusKey(day), bonusId)
-  await redis.hSet(ranKey, {[bonusId]: `${day}`})
-  await redis.set(candidatesKey(day), JSON.stringify(candidates))
-  for (const key of [votesKey, votersKey, foundKey, bonusPlayersKey])
-    await redis.del(key(day))
-  return 'Test bonus bug set, with three test bugs up for a vote.'
+export async function purgeTestData(today: number): Promise<void> {
+  await redis.del('test:game')
+  await redis.hDel(plantsKey, TEST_IDS)
+  await redis.hDel(ranKey, TEST_IDS)
+  for (let day = today - PURGE_DAYS; day <= today; day++) {
+    await redis.del(`day:${day}:test-break`)
+    if (TEST_IDS.includes((await redis.get(bonusKey(day))) ?? '')) {
+      for (const key of [bonusKey, foundKey, bonusPlayersKey])
+        await redis.del(key(day))
+    }
+    const candidates = await redis.get(candidatesKey(day))
+    if (candidates && TEST_IDS.some(id => candidates.includes(`"${id}"`))) {
+      for (const key of [candidatesKey, votesKey, votersKey])
+        await redis.del(key(day))
+    }
+  }
 }

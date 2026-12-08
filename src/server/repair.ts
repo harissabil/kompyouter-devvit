@@ -6,30 +6,6 @@ import {type Break, breaksOf, districtNames, districtsOf} from './calendar.ts'
 export const REPAIR_GOAL = 25
 
 const repairKey = (day: number): string => `day:${day}:repair`
-const testBreakKey = (day: number): string => `day:${day}:test-break`
-const testBreaks: Break[][] = [
-  [{district: 'OsDiner', twist: 'Mirror'}],
-  [{district: 'OsDiner', twist: 'UpsideDown'}],
-  [{district: 'SiliconStreet', twist: 'Blink'}],
-]
-
-export async function currentBreaks(day: number): Promise<Break[]> {
-  const test = await redis.get(testBreakKey(day))
-  return test === undefined
-    ? breaksOf(day)
-    : (testBreaks[Number(test)] ?? breaksOf(day))
-}
-
-export async function cycleTestBreak(day: number): Promise<string> {
-  const next = Number((await redis.get(testBreakKey(day))) ?? -1) + 1
-  if (next >= testBreaks.length) {
-    await redis.del(testBreakKey(day))
-    return "Test twist off: today's real break is back."
-  }
-  await redis.set(testBreakKey(day), `${next}`)
-  const [chosen] = testBreaks[next] ?? []
-  return `Test twist: ${districtNames[chosen?.district ?? ''] ?? ''} ${chosen?.twist ?? ''}.`
-}
 const fixersKey = (day: number): string => `day:${day}:fixers`
 
 export function brokenNames(breaks: Break[]): string {
@@ -46,8 +22,7 @@ function brokenGames(day: number, breaks: Break[]): number[] {
 }
 
 export async function repairOf(day: number): Promise<Repair> {
-  const goal =
-    REPAIR_GOAL * Math.max(1, brokenGames(day, await currentBreaks(day)).length)
+  const goal = REPAIR_GOAL * Math.max(1, brokenGames(day, breaksOf(day)).length)
   const wins = Number((await redis.hGet(repairKey(day), 'wins')) ?? 0)
   return {wins, goal, percent: Math.min(100, Math.floor((wins * 100) / goal))}
 }
@@ -63,7 +38,7 @@ export async function addRepair(
   results: GameResult[],
   prompt: () => Promise<T1>,
 ): Promise<number> {
-  const breaks = await currentBreaks(day)
+  const breaks = breaksOf(day)
   const games = brokenGames(day, breaks)
   const fixes = games.filter(index => results[index]?.won).length
   if (fixes === 0) return 0
@@ -82,39 +57,4 @@ export async function addRepair(
     })
   }
   return Math.round((fixes * 100) / goal)
-}
-
-const testGameKey = 'test:game'
-const testGames = [
-  'PixelMix',
-  'GateKeeper',
-  'ClockTick',
-  'Interrupt',
-  'CoreJuggle',
-  'Untangle',
-  'PacketRush',
-  'LostPacket',
-  'NameLookup',
-  'Sweep',
-  'CacheCatch',
-  'Defrag',
-  'SameList',
-  'FindTheBug',
-  'LoopCount',
-  'MissingPiece',
-]
-
-export async function testGame(): Promise<string | null> {
-  const index = await redis.get(testGameKey)
-  return index === undefined ? null : (testGames[Number(index)] ?? null)
-}
-
-export async function cycleTestGame(): Promise<string> {
-  const next = Number((await redis.get(testGameKey)) ?? -1) + 1
-  if (next >= testGames.length) {
-    await redis.del(testGameKey)
-    return 'Test game off.'
-  }
-  await redis.set(testGameKey, `${next}`)
-  return `Test game: ${testGames[next]}.`
 }

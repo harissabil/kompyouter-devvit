@@ -514,6 +514,29 @@ test('an upgrade removes stale intros on the always-today post and keeps the cur
   )
 })
 
+test('an upgrade purges the test data: test game, test breaks, test plants and a test bonus with its votes', async () => {
+  const day = utcDay()
+  strings.set('test:game', '3')
+  strings.set(`day:${day}:test-break`, '1')
+  strings.set(`day:${day}:bonus`, 'test:0')
+  strings.set(`day:${day}:bug-candidates`, JSON.stringify(['test:1', 'test:2']))
+  await redis.hSet('bugs:plants', {
+    'test:0': '{}',
+    'test:1': '{}',
+    [`${day - 1}:t2_ada`]: '{}',
+  })
+  await redis.hSet('bugs:ran', {'test:0': `${day}`})
+  await post(Endpoint.OnAppUpgrade, {})
+  assert.equal(strings.get('test:game'), undefined)
+  assert.equal(strings.get(`day:${day}:test-break`), undefined)
+  assert.equal(strings.get(`day:${day}:bonus`), undefined)
+  assert.equal(strings.get(`day:${day}:bug-candidates`), undefined)
+  assert.deepEqual(Object.keys(await redis.hGetAll('bugs:plants')), [
+    `${day - 1}:t2_ada`,
+  ])
+  assert.deepEqual(await redis.hGetAll('bugs:ran'), {})
+})
+
 test('the scheduler posts the day once and does not pin it', async () => {
   await post(Endpoint.DailyPostTask, {})
   await post(Endpoint.DailyPostTask, {})
@@ -773,22 +796,6 @@ test('Wednesday is District Day: five games from one district, rotating weekly, 
   )
   assert.equal((await repairOf(wednesday)).goal, REPAIR_GOAL * 5)
   assert.equal((await repairOf(wednesday - 1)).goal, REPAIR_GOAL)
-})
-
-test('the test menu sets a bonus bug and three bugs to vote on, credited to the moderator', async () => {
-  const toast = await post<{showToast: {text: string}}>(
-    Endpoint.OnMenuTestBonus,
-    {},
-  )
-  assert.match(toast.showToast.text, /Test bonus bug set/)
-  const today = await get<Today>(Endpoint.Today)
-  assert.equal(today.bonus?.name, 'ada')
-  assert.equal(today.bonus?.done, false)
-  assert.equal(today.bugs.candidates.length, 3)
-  assert.ok(today.bugs.candidates.every(candidate => candidate.name === 'ada'))
-  await post<FoundRsp>(Endpoint.Found, {won: true})
-  await post(Endpoint.OnMenuTestBonus, {})
-  assert.equal((await get<Today>(Endpoint.Today)).bonus?.done, false)
 })
 
 test('the always-today post is made once, pinned second with a three-line intro, never ends, and collects score comments under the intro', async () => {
