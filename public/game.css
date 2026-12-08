@@ -198,7 +198,8 @@
   padding: 4px;
 }
 .tab {
-  padding: 2px 14px 0;
+  position: relative;
+  padding: 10px 18px 6px;
   border-radius: 10px;
   font-family: 'Lilita One', sans-serif;
   font-size: 20px;
@@ -706,4 +707,19 @@
   right: -14px;
   top: -14px;
   box-shadow: 0 4px 0 #1a1423;
+}
+#mute::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.back::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.tab::after {
+  content: '';
+  position: absolute;
+  inset: -14px -2px;
 }

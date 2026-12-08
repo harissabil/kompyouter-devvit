@@ -35,6 +35,7 @@ body {
   transform-origin: 0 0;
 }
 .button {
+  position: relative;
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -64,6 +65,11 @@ body {
 }
 .hidden {
   display: none !important;
+}
+.button::after {
+  content: '';
+  position: absolute;
+  inset: -11px -4px;
 }
 .key {
   position: relative;
